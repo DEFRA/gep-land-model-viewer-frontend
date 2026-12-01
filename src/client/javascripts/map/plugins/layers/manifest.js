@@ -1,5 +1,4 @@
 import LayersIcon from '@lucide/icons/icons/layers'
-import ListIcon from '@lucide/icons/icons/list'
 import VectorPolygonIcon from '@lucide/icons/icons/vector-polygon'
 import { lucideIconContent } from '../../lucide-icon-content.js'
 import { initialState, actions, INSPECTION_STATUS, isLayerStateVisible } from './reducer.js'
@@ -231,7 +230,8 @@ export const manifest = {
     svgContent: lucideIconContent(LayersIcon)
   }, {
     id: 'gepKeyIcon',
-    svgContent: lucideIconContent(ListIcon)
+    // Match DEFRA interactive-map's map-key icon.
+    svgContent: '<g stroke-width="2"><path d="M13 5h8m-8 7h8m-8 7h8"/><circle cx="6" cy="17.25" r="3.25"/><path d="M3.083 9.313c-.01.001-.02.001-.03.001-.303 0-.553-.25-.553-.553a.55.55 0 0 1 .089-.3l2.943-4.676c.097-.175.283-.284.483-.284.186 0 .361.094.463.25l2.924 4.693a.55.55 0 0 1 .099.316c0 .303-.248.552-.551.553H3.084z"/></g>'
   }, {
     id: 'gepSelectAreaIcon',
     svgContent: lucideIconContent(VectorPolygonIcon)
