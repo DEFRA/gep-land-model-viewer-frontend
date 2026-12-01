@@ -42,7 +42,7 @@ describe('map entry point', () => {
   // clearAllMocks between tests would drop it and the module is cached.
   test('creates the map with the OpenLayers provider and every plugin', async () => {
     document.body.innerHTML = `
-      <main data-style-nonce="test-style-nonce" data-map-center="436374,296143" data-map-zoom="2">
+      <main data-style-nonce="test-style-nonce" data-guidance-url="https://guidance.example.test/" data-map-center="436374,296143" data-map-zoom="2">
         <div id="land-map"></div>
       </main>
     `
@@ -83,6 +83,7 @@ describe('map entry point', () => {
     const layersPlugin = options.plugins.find(plugin => plugin.id === 'gepLayers')
     expect(layersPlugin.styleNonce).toBe('test-style-nonce')
     expect(layersPlugin.infoPanel).toBeUndefined()
+    expect(options.plugins.find(plugin => plugin.id === 'gepInfoLinks').guidanceUrl).toBe('https://guidance.example.test/')
   })
 
   test('constrains resolution and restores double-click zoom once the map is ready', async () => {
@@ -103,5 +104,17 @@ describe('map entry point', () => {
 
     expect(setConstrainResolution).toHaveBeenCalledWith(true)
     expect(olMap.addInteraction).toHaveBeenCalledWith(expect.any(DoubleClickZoom))
+  })
+
+  test('leaves data attribute options unset when the map element is missing', async () => {
+    vi.resetModules()
+    document.body.innerHTML = ''
+    const InteractiveMap = (await import('@defra/interactive-map')).default
+
+    await import('./index.js')
+
+    const [, options] = InteractiveMap.mock.calls[0]
+    expect(options.center).toBeUndefined()
+    expect(options.plugins.find(plugin => plugin.id === 'gepInfoLinks').guidanceUrl).toBeUndefined()
   })
 })

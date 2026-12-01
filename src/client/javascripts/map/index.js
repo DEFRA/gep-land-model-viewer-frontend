@@ -16,7 +16,7 @@ const MIN_ZOOM = 0
 const MAX_ZOOM = 13
 const UK_EXTENT = [-100000, 0, 800000, 1250000]
 const mapElement = document.getElementById(MAP_ID)
-const { styleNonce, findGeoDataUrl, mapCenter, mapZoom } = mapElement?.closest('main')?.dataset ?? {}
+const { styleNonce, findGeoDataUrl, guidanceUrl, mapCenter, mapZoom } = mapElement?.closest('main')?.dataset ?? {}
 const datasetId = new URLSearchParams(window.location.search).get('dataset')
 
 const map = new InteractiveMap(MAP_ID, {
@@ -76,7 +76,7 @@ const map = new InteractiveMap(MAP_ID, {
       editFill: withAlpha(DEFRA_GREEN, 0.1)
     }),
     createNorthIndicatorPlugin(),
-    createInfoLinksPlugin(),
+    createInfoLinksPlugin({ guidanceUrl }),
     scaleBarPlugin({ units: 'metric' })
   ]
 })
