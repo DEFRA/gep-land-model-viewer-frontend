@@ -29,6 +29,20 @@ describe('#mapController', () => {
     expect(result).toEqual(expect.stringContaining(`data-guidance-url="${config.get('guidanceUrl')}"`))
     expect(result).toEqual(expect.stringContaining(`data-map-center="${config.get('map.center.easting')},${config.get('map.center.northing')}"`))
     expect(result).toEqual(expect.stringContaining(`data-map-zoom="${config.get('map.zoom')}"`))
+    expect(result).not.toEqual(expect.stringContaining('data-satisfaction-survey-url'))
+  })
+
+  test('renders the satisfaction survey URL when it is set', async () => {
+    const originalUrl = config.get('satisfactionSurveyUrl')
+    config.set('satisfactionSurveyUrl', 'https://survey.example.test/')
+
+    try {
+      const { result } = await server.inject({ method: 'GET', url: '/', auth: mockAuthCredentials })
+
+      expect(result).toEqual(expect.stringContaining('data-satisfaction-survey-url="https://survey.example.test/"'))
+    } finally {
+      config.set('satisfactionSurveyUrl', originalUrl)
+    }
   })
 
   test('applies map CSP for dataset hosts, blob workers and runtime styles', async () => {

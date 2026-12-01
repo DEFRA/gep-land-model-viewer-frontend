@@ -42,7 +42,7 @@ describe('map entry point', () => {
   // clearAllMocks between tests would drop it and the module is cached.
   test('creates the map with the OpenLayers provider and every plugin', async () => {
     document.body.innerHTML = `
-      <main data-style-nonce="test-style-nonce" data-guidance-url="https://guidance.example.test/" data-map-center="436374,296143" data-map-zoom="2">
+      <main data-style-nonce="test-style-nonce" data-guidance-url="https://guidance.example.test/" data-satisfaction-survey-url="https://survey.example.test/" data-map-center="436374,296143" data-map-zoom="2">
         <div id="land-map"></div>
       </main>
     `
@@ -83,7 +83,10 @@ describe('map entry point', () => {
     const layersPlugin = options.plugins.find(plugin => plugin.id === 'gepLayers')
     expect(layersPlugin.styleNonce).toBe('test-style-nonce')
     expect(layersPlugin.infoPanel).toBeUndefined()
-    expect(options.plugins.find(plugin => plugin.id === 'gepInfoLinks').guidanceUrl).toBe('https://guidance.example.test/')
+    expect(options.plugins.find(plugin => plugin.id === 'gepInfoLinks')).toMatchObject({
+      guidanceUrl: 'https://guidance.example.test/',
+      satisfactionSurveyUrl: 'https://survey.example.test/'
+    })
   })
 
   test('constrains resolution and restores double-click zoom once the map is ready', async () => {

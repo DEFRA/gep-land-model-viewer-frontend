@@ -90,6 +90,13 @@ export const config = convict({
     default: 'http://localhost:3000',
     env: 'FIND_GEO_DATA_URL'
   },
+  satisfactionSurveyUrl: {
+    doc: 'Satisfaction survey URL for the info links, hidden when unset',
+    format: 'url',
+    nullable: true,
+    default: null,
+    env: 'SATISFACTION_SURVEY_URL'
+  },
   guidanceUrl: {
     doc: 'Guidance material URL',
     format: 'url',

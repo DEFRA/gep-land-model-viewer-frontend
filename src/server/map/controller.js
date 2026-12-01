@@ -6,6 +6,7 @@ export const mapController = {
       pageTitle: 'Map',
       findGeoDataUrl: config.get('findGeoDataUrl'),
       guidanceUrl: config.get('guidanceUrl'),
+      satisfactionSurveyUrl: config.get('satisfactionSurveyUrl'),
       mapCenter: [config.get('map.center.easting'), config.get('map.center.northing')],
       mapZoom: config.get('map.zoom')
     })

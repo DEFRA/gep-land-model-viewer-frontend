@@ -5,7 +5,13 @@ const PAGE_LINKS = [
 ]
 
 export function InfoLinks ({ pluginConfig }) {
-  const links = [{ text: 'Guidance', href: pluginConfig.guidanceUrl }, ...PAGE_LINKS]
+  const { guidanceUrl, satisfactionSurveyUrl } = pluginConfig
+
+  const externalLinks = [
+    { text: 'Guidance', href: guidanceUrl },
+    satisfactionSurveyUrl && { text: 'Give feedback', href: satisfactionSurveyUrl }
+  ].filter(Boolean)
+  const links = [...externalLinks, ...PAGE_LINKS]
 
   return (
     <div className='govuk-!-margin-top-4 govuk-!-margin-bottom-2'>
