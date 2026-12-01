@@ -5,6 +5,7 @@ export const mapController = {
     return h.view('map/index', {
       pageTitle: 'Map',
       findGeoDataUrl: config.get('findGeoDataUrl'),
+      guidanceUrl: config.get('guidanceUrl'),
       mapCenter: [config.get('map.center.easting'), config.get('map.center.northing')],
       mapZoom: config.get('map.zoom')
     })

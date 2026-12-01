@@ -90,6 +90,12 @@ export const config = convict({
     default: 'http://localhost:3000',
     env: 'FIND_GEO_DATA_URL'
   },
+  guidanceUrl: {
+    doc: 'Guidance material URL',
+    format: 'url',
+    default: 'https://defra.sharepoint.com/sites/DEFRA-Com720/Guidance%20and%20Information/Forms/AllItems.aspx',
+    env: 'GUIDANCE_URL'
+  },
   log: {
     enabled: {
       doc: 'Is logging enabled',
