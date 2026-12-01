@@ -67,7 +67,7 @@ describe('context and cache', () => {
           gtmContainerId: null,
           cookieName: 'gep-land-model-viewer-frontend_policy',
           currentUrl: '/',
-          serviceName: 'Defra Group Land Model',
+          serviceName: 'ATLAS - Viewer',
           serviceUrl: '/',
           user: null
         })
@@ -164,7 +164,7 @@ describe('context and cache', () => {
           gtmContainerId: null,
           cookieName: 'gep-land-model-viewer-frontend_policy',
           currentUrl: '/',
-          serviceName: 'Defra Group Land Model',
+          serviceName: 'ATLAS - Viewer',
           serviceUrl: '/',
           user: null
         })
