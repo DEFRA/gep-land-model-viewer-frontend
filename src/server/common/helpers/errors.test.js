@@ -25,7 +25,7 @@ describe('#errors', () => {
     })
 
     expect(result).toEqual(
-      expect.stringContaining('Page not found | Defra Group Land Model')
+      expect.stringContaining('Page not found | ATLAS - Viewer')
     )
     expect(statusCode).toBe(statusCodes.notFound)
   })

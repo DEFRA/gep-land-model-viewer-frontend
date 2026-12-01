@@ -50,7 +50,7 @@ export const config = convict({
   serviceDisplayName: {
     doc: 'Human-readable service name shown in the UI',
     format: String,
-    default: 'Defra Group Land Model'
+    default: 'ATLAS - Viewer'
   },
   root: {
     doc: 'Project root',
