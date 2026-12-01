@@ -207,6 +207,12 @@
   }
 }
 
+.app-map__summary-divider {
+  @include govuk-font($size: 16);
+  margin: govuk-spacing(1) 0 govuk-spacing(1) 34px;
+  color: govuk-functional-colour("secondary-text");
+}
+
 .app-map .app-map__layer-info-button {
   --button-background-color: transparent;
   --button-hover-color: transparent;

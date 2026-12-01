@@ -7,7 +7,7 @@ import { CheckboxError } from './CheckboxError.jsx'
 
 const FAILED_MESSAGE = 'This land summary could not be added. Try again later.'
 
-function SummaryRow ({ summary, layer, failed, activeId, onChange }) {
+function SummaryRow ({ summary, layer, failed, onChange }) {
   const hidden = Boolean(layer?.hidden)
   const errorId = failed ? `summary-${summary.id}-error` : undefined
 
@@ -20,7 +20,6 @@ function SummaryRow ({ summary, layer, failed, activeId, onChange }) {
           type='checkbox'
           value={summary.id}
           checked={Boolean(layer)}
-          disabled={Boolean(activeId) && activeId !== summary.id}
           aria-describedby={errorId}
           aria-label={hidden ? `${summary.label}, hidden` : undefined}
           onChange={event => onChange(summary.id, event.currentTarget.checked)}
@@ -47,7 +46,6 @@ export function LandSummary ({ layers, failedLayerIds, onChange }) {
     summary,
     layer: layers.find(layer => layer.id === summary.id)
   }))
-  const activeId = summaries.find(({ layer }) => layer)?.summary.id
 
   return (
     <div className='app-map__land-summary' ref={summaryRef}>
@@ -62,15 +60,16 @@ export function LandSummary ({ layers, failedLayerIds, onChange }) {
               <fieldset className='govuk-fieldset govuk-!-margin-top-2'>
                 <legend className='govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-2'>Summarise land by:</legend>
                 <div className='govuk-checkboxes govuk-checkboxes--small'>
-                  {summaries.map(({ summary, layer }) => (
-                    <SummaryRow
-                      key={summary.id}
-                      summary={summary}
-                      layer={layer}
-                      failed={failedLayerIds.includes(summary.id)}
-                      activeId={activeId}
-                      onChange={onChange}
-                    />
+                  {summaries.map(({ summary, layer }, index) => (
+                    <div key={summary.id}>
+                      {index > 0 && <div className='app-map__summary-divider'>or</div>}
+                      <SummaryRow
+                        summary={summary}
+                        layer={layer}
+                        failed={failedLayerIds.includes(summary.id)}
+                        onChange={onChange}
+                      />
+                    </div>
                   ))}
                 </div>
               </fieldset>
