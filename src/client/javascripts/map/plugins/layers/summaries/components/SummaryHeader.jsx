@@ -13,14 +13,17 @@ function CopyIdentifier ({ label, value }) {
   const Icon = copied ? Check : Copy
 
   useEffect(() => {
-    if (!copied) return
+    if (!copied) {
+      return undefined
+    }
 
     const timeout = setTimeout(() => setResult(''), COPY_CONFIRMATION_MS)
     return () => clearTimeout(timeout)
   }, [copied])
 
   const copy = async () => {
-    const attempt = ++latestAttempt.current
+    latestAttempt.current += 1
+    const attempt = latestAttempt.current
     setResult('')
     let outcome = 'copied'
     try {
@@ -28,12 +31,17 @@ function CopyIdentifier ({ label, value }) {
     } catch {
       outcome = 'failed'
     }
-    if (attempt === latestAttempt.current) setResult(outcome)
+    if (attempt === latestAttempt.current) {
+      setResult(outcome)
+    }
   }
 
-  const message = copied
-    ? `${label} copied`
-    : result === 'failed' ? `Could not copy ${label}. Select the identifier to copy it.` : ''
+  let message = ''
+  if (copied) {
+    message = `${label} copied`
+  } else if (result === 'failed') {
+    message = `Could not copy ${label}. Select the identifier to copy it.`
+  }
 
   return (
     <>
