@@ -58,16 +58,6 @@
   }
 }
 
-.app-map__summary-copy-popup {
-  flex-shrink: 0;
-  padding: govuk-spacing(1) govuk-spacing(2);
-  border-radius: 4px;
-  background-color: govuk-functional-colour("text");
-  color: govuk-functional-colour("body-background");
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .app-map__summary-selection-count {
   margin: 0 0 govuk-spacing(1);
 }
