@@ -305,7 +305,7 @@ export const config = convict({
     cookieName: {
       doc: 'Cookie recording acceptance of the Viewer EULA',
       format: String,
-      default: 'atlas_viewer_eula'
+      default: 'atlas_eula'
     },
     expiryMonths: {
       doc: 'Number of calendar months to remember EULA acceptance',
@@ -324,7 +324,7 @@ export const config = convict({
     name: {
       doc: 'Service-specific cookie consent policy name',
       format: String,
-      default: 'gep-land-model-viewer-frontend_policy'
+      default: 'atlas_cookies_policy'
     },
     policy: {
       clearInvalid: { format: Boolean, default: true },

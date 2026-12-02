@@ -53,6 +53,15 @@ describe('EULA acceptance', () => {
     expect(load(page.payload)('input[name="acceptEula"]:checked')).toHaveLength(1)
   })
 
+  test('migrates existing viewer acceptance to atlas_eula', async () => {
+    const response = await get('/', 'atlas_viewer_eula=accepted')
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['set-cookie']).toContainEqual(expect.stringMatching(/^atlas_eula=accepted;/))
+    expect(response.headers['set-cookie']).toContainEqual(expect.stringMatching(/^atlas_viewer_eula=.*Max-Age=0/))
+    const policy = await get('/cookies', acceptedCookie)
+    expect(load(policy.payload)('main td').first().text().trim()).toBe('atlas_eula')
+  })
+
   test.each(['', `${cookieName}=false`, `${cookieName}=true`, `${cookieName}=rejected`])('leaves the checkbox unchecked without saved acceptance: %s', async cookie => {
     const page = await get('/eula', cookie)
     expect(page.statusCode).toBe(200)

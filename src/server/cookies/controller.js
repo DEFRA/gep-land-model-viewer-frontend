@@ -12,7 +12,6 @@ export const cookiesGetController = {
       sessionCookieName: config.get('session.cookie.name'),
       temporarySessionCookieName: config.get('session.cache.name'),
       saved: request.query.saved === 'true',
-      currentAnalytics: request.state[config.get('cookieConsent.name')]?.analytics === true,
       hideCookieBanner: true,
       breadcrumbs: [{ text: 'Home', href: '/' }, { text: 'Cookies' }]
     })

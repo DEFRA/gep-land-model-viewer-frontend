@@ -1,16 +1,27 @@
 import { config } from '../../../config/config.js'
 
 const cookieNamePolicy = config.get('cookieConsent.name')
+const legacyCookieNamePolicy = 'gep-land-model-viewer-frontend_policy'
 const cookiePolicy = config.get('cookieConsent.policy')
 const cookieConfig = config.get('cookieConsent.config')
 
 function getCurrentPolicy (request, h) {
-  let cookiesPolicy = request.state[cookieNamePolicy]
+  const currentPolicy = request.state[cookieNamePolicy]
+  const legacyPolicy = request.state[legacyCookieNamePolicy]
+  const cookiesPolicy = currentPolicy === undefined ? legacyPolicy : currentPolicy
+
+  if (legacyPolicy !== undefined) {
+    h.unstate(legacyCookieNamePolicy)
+  }
 
   if (cookiesPolicy?.essential !== true ||
       typeof cookiesPolicy?.confirmed !== 'boolean' ||
       typeof cookiesPolicy?.analytics !== 'boolean') {
-    cookiesPolicy = createDefaultPolicy(h)
+    return createDefaultPolicy(h)
+  }
+
+  if (currentPolicy === undefined) {
+    h.state(cookieNamePolicy, cookiesPolicy, { ...cookiePolicy, ...cookieConfig })
   }
 
   return cookiesPolicy
@@ -47,4 +58,4 @@ function removeAnalytics (request, h) {
   }
 }
 
-export { getCurrentPolicy, updatePolicy, removeAnalytics }
+export { getCurrentPolicy, updatePolicy, removeAnalytics, legacyCookieNamePolicy }

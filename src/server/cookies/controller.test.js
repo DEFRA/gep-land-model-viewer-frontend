@@ -125,6 +125,19 @@ describe('cookie consent integration', () => {
     expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
   })
 
+  test.each([true, false])('migrates the previous viewer cookie with analytics set to %s', async (analytics) => {
+    const legacyPolicy = policy(analytics).replace(cookieName, 'gep-land-model-viewer-frontend_policy')
+    const response = await injectWithAcceptedEula(server, {
+      url: '/cookies',
+      auth: mockAuthCredentials,
+      headers: { cookie: legacyPolicy }
+    })
+
+    expect(readPolicy(response)).toEqual({ essential: true, confirmed: true, analytics })
+    expect(response.headers['set-cookie']).toContainEqual(expect.stringMatching(/^gep-land-model-viewer-frontend_policy=.*Max-Age=0/))
+    expect(load(response.payload)('input[name="analytics"]:checked').val()).toBe(String(analytics))
+  })
+
   test.each(['bad-json', Buffer.from('null').toString('base64'), Buffer.from('{"analytics":"true"}').toString('base64')])('invalid policy resets consent safely: %s', async (value) => {
     const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: `${cookieName}=${value}` } })
     expect(response.statusCode).toBe(200)
@@ -138,6 +151,8 @@ describe('cookie consent integration', () => {
     expect($('input[name="analytics"]:checked').val()).toBe('true')
     expect($('.js-cookies-container')).toHaveLength(0)
     expect(response.payload).toContain(cookieName)
+    const policyRow = $('tr').filter((_, row) => $(row).find('td').first().text().trim() === cookieName)
+    expect(policyRow.find('td').last().text().trim()).toBe('12 months')
     expect(response.payload).not.toContain('Your cookie settings were saved')
   })
 
