@@ -283,13 +283,28 @@ describe('LayersPanel', () => {
     expect(view.container.querySelector('#layer-woodland-error').textContent).toBe('Error: This dataset could not be added. Try again later.')
   })
 
-  test('land summaries delegate enabled state and remain mutually exclusive', () => {
-    renderPanel({ layers: [{ id: 'grid', ready: true }] })
+  test.each([
+    { from: 'grid', to: 'features' },
+    { from: 'features', to: 'grid' }
+  ])('selecting $to switches from $from and can then be deselected', ({ from, to }) => {
+    renderPanel({ layers: [{ id: from, ready: true }] })
+    const previous = view.container.querySelector(`#summary-${from}`)
+    const next = view.container.querySelector(`#summary-${to}`)
 
-    expect(view.container.querySelector('#summary-grid').disabled).toBe(false)
-    expect(view.container.querySelector('#summary-features').disabled).toBe(true)
-    fireEvent.click(view.getByRole('checkbox', { name: 'Grid squares' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SUMMARY', payload: { id: 'grid', enabled: false } })
+    expect(previous.checked).toBe(true)
+    expect(next.disabled).toBe(false)
+    expect(view.getByText('or').className).toBe('app-map__summary-divider')
+    fireEvent.click(next)
+
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'SET_SUMMARY', payload: { id: to, enabled: true } })
+    expect(previous.checked).toBe(false)
+    expect(next.checked).toBe(true)
+
+    fireEvent.click(next)
+
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'SET_SUMMARY', payload: { id: to, enabled: false } })
+    expect(previous.checked).toBe(false)
+    expect(next.checked).toBe(false)
   })
 
   test('shows a failed land summary error under its checkbox until it is ticked again', () => {
