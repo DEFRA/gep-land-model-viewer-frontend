@@ -48,6 +48,7 @@
 
 .app-map__info-popover-popup {
   --tooltip-background-color: #{govuk-functional-colour("text")};
+  --content-link-color: #{govuk-functional-colour("inverse-text")};
 
   width: 240px;
   max-width: var(--available-width);

@@ -73,7 +73,10 @@ describe('LandSummaryView', () => {
     act(() => button.focus())
     fireEvent.click(button)
     const popup = await view.findByRole('dialog', { name: 'About INSPIRE IDs' })
-    expect(popup.textContent).toBe('Use this ID to search the Land Registry for the registered title. It identifies the polygon, not the owner.')
+    expect(popup.textContent).toBe('An INSPIRE ID is a unique identification number assigned to a map polygon (land feature or property boundary) under the EU\'s INSPIRE Directive (opens in new tab).')
+    const link = view.getByRole('link', { name: 'INSPIRE Directive (opens in new tab)' })
+    expect(link.getAttribute('href')).toBe('https://knowledge-base.inspire.ec.europa.eu/overview_en')
+    expect(link.getAttribute('target')).toBe('_blank')
     expect(document.getElementById(popup.getAttribute('aria-describedby')).textContent).toBe(popup.textContent)
     await vi.waitFor(() => expect(document.activeElement).toBe(popup))
 
