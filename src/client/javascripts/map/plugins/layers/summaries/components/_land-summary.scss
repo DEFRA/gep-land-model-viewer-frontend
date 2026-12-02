@@ -28,7 +28,6 @@
 }
 
 .app-map .app-map__summary-copy {
-  position: relative;
   display: inline-flex;
   gap: govuk-spacing(1);
   align-items: center;
@@ -60,10 +59,7 @@
 }
 
 .app-map__summary-copy-popup {
-  position: absolute;
-  z-index: 1;
-  top: calc(100% + #{govuk-spacing(1)});
-  right: 0;
+  flex-shrink: 0;
   padding: govuk-spacing(1) govuk-spacing(2);
   border-radius: 4px;
   background-color: govuk-functional-colour("text");
