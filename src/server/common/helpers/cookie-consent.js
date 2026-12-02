@@ -2,6 +2,7 @@ import http2 from 'node:http2'
 import { config } from '../../../config/config.js'
 import {
   getCurrentPolicy,
+  legacyCookieNamePolicy,
   removeAnalytics
 } from './cookie-policy-manager.js'
 
@@ -15,6 +16,7 @@ export const cookieConsent = {
     name: 'cookie-consent',
     register: (server, _) => {
       server.state(cookieNamePolicy, cookiePolicy)
+      server.state(legacyCookieNamePolicy, cookiePolicy)
 
       server.ext('onPreResponse', (request, h) => {
         const statusCode = request.response.statusCode

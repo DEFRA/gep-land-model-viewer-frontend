@@ -1,5 +1,5 @@
-import { addMonths } from 'date-fns'
 import { config } from '../../config/config.js'
+import { hasAcceptedEula, saveEulaAcceptance } from '../common/helpers/eula.js'
 import { getSafeRedirect } from '../common/helpers/get-safe-redirect.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 
@@ -18,7 +18,7 @@ function render (h, { error = false, accepted = false, returnUrl = '/' } = {}) {
 export const eulaGetController = {
   handler (request, h) {
     return render(h, {
-      accepted: request.state[config.get('eula.cookieName')] === 'accepted',
+      accepted: hasAcceptedEula(request, h),
       returnUrl: getSafeRedirect(request.query.returnUrl)
     })
   }
@@ -31,9 +31,7 @@ export const eulaPostController = {
       return render(h, { error: true, returnUrl })
     }
 
-    const now = new Date()
-    const ttl = addMonths(now, config.get('eula.expiryMonths')).getTime() - now.getTime()
-    h.state(config.get('eula.cookieName'), 'accepted', { ttl })
+    saveEulaAcceptance(h)
     return h.redirect(returnUrl)
   }
 }
