@@ -371,21 +371,37 @@ describe('LandSummaryView', () => {
     dominantOnly.unmount()
   })
 
-  test('copies the identifier and announces the result', async () => {
+  test.each([
+    ['grid reference', grid10mRecord],
+    ['OSID', featureRecord]
+  ])('shows and announces copy feedback for %s', async (label, record) => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    vi.useFakeTimers()
+    const view = mount(record)
     try {
-      const view = mount(grid10mRecord)
-      const button = view.getByRole('button', { name: /^Copy grid reference / })
-      fireEvent.click(button)
-      await vi.waitFor(() => expect(view.getByRole('status').textContent).toBe('grid reference copied'))
+      const button = view.getByRole('button', { name: new RegExp(`^Copy ${label} `) })
+      button.focus()
+      await act(async () => { fireEvent.click(button) })
+      expect(view.getByRole('status').textContent).toBe(`${label} copied`)
+      expect(view.getByText('Copied!')).toBeTruthy()
+      expect(button.querySelector('.app-map__summary-copy-check')).toBeTruthy()
+      expect(document.activeElement).toBe(button)
       expect(writeText).toHaveBeenCalledWith(button.querySelector('span').textContent)
+
+      act(() => { vi.advanceTimersByTime(3000) })
+      expect(view.queryByText('Copied!')).toBeNull()
+      expect(button.querySelector('.app-map__summary-copy-check')).toBeNull()
+      expect(view.getByRole('status').textContent).toBe('')
+
       writeText.mockRejectedValue(new Error('Denied'))
-      fireEvent.click(button)
-      await vi.waitFor(() => expect(view.getByRole('status').textContent).toContain('Could not copy grid reference'))
-      view.unmount()
+      await act(async () => { fireEvent.click(button) })
+      expect(view.getByRole('status').textContent).toContain(`Could not copy ${label}`)
+      expect(view.queryByText('Copied!')).toBeNull()
     } finally {
+      view.unmount()
+      vi.useRealTimers()
       if (original) {
         Object.defineProperty(navigator, 'clipboard', original)
       } else {

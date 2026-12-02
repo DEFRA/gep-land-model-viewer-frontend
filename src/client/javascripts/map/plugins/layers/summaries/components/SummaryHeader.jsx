@@ -1,25 +1,48 @@
-import { useState } from 'react'
-import { Copy } from 'lucide-preact'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Copy } from 'lucide-preact'
 import { SummaryList } from '../../panels/shared/SummaryList.jsx'
 import { formatGridSize } from './format.js'
 import { parseBngRef } from '../grid/bng-reference.js'
 
+const COPY_CONFIRMATION_MS = 3000
+
 function CopyIdentifier ({ label, value }) {
-  const [message, setMessage] = useState('')
-  const copy = () => {
-    setMessage('')
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(value))
-      .then(() => setMessage(`${label} copied`))
-      .catch(() => setMessage(`Could not copy ${label}. Select the identifier to copy it.`))
+  const [result, setResult] = useState('')
+  const latestAttempt = useRef(0)
+  const copied = result === 'copied'
+  const Icon = copied ? Check : Copy
+
+  useEffect(() => {
+    if (!copied) return
+
+    const timeout = setTimeout(() => setResult(''), COPY_CONFIRMATION_MS)
+    return () => clearTimeout(timeout)
+  }, [copied])
+
+  const copy = async () => {
+    const attempt = ++latestAttempt.current
+    setResult('')
+    let outcome = 'copied'
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      outcome = 'failed'
+    }
+    if (attempt === latestAttempt.current) setResult(outcome)
   }
+
+  const message = copied
+    ? `${label} copied`
+    : result === 'failed' ? `Could not copy ${label}. Select the identifier to copy it.` : ''
 
   return (
     <>
-      <button className='app-map__summary-copy' type='button' onClick={copy} title={`Copy ${label} to clipboard`} aria-label={`Copy ${label} ${value}`}>
-        <span>{value}</span><Copy aria-hidden='true' />
+      <button className='app-map__summary-copy' type='button' onClick={copy} title={copied ? undefined : `Copy ${label} to clipboard`} aria-label={`Copy ${label} ${value}`}>
+        <span>{value}</span>
+        <Icon className={copied ? 'app-map__summary-copy-check' : undefined} aria-hidden='true' />
+        {copied && <span className='app-map__summary-copy-popup' aria-hidden='true'>Copied!</span>}
       </button>
-      <output className='govuk-visually-hidden'>{message}</output>
+      <output className='govuk-visually-hidden' aria-atomic='true'>{message}</output>
     </>
   )
 }
