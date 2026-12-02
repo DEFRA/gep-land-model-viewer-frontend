@@ -8,7 +8,7 @@ const cookieConfig = config.get('cookieConsent.config')
 function getCurrentPolicy (request, h) {
   const currentPolicy = request.state[cookieNamePolicy]
   const legacyPolicy = request.state[legacyCookieNamePolicy]
-  let cookiesPolicy = currentPolicy === undefined ? legacyPolicy : currentPolicy
+  const cookiesPolicy = currentPolicy === undefined ? legacyPolicy : currentPolicy
 
   if (legacyPolicy !== undefined) {
     h.unstate(legacyCookieNamePolicy)
@@ -17,8 +17,10 @@ function getCurrentPolicy (request, h) {
   if (cookiesPolicy?.essential !== true ||
       typeof cookiesPolicy?.confirmed !== 'boolean' ||
       typeof cookiesPolicy?.analytics !== 'boolean') {
-    cookiesPolicy = createDefaultPolicy(h)
-  } else if (currentPolicy === undefined) {
+    return createDefaultPolicy(h)
+  }
+
+  if (currentPolicy === undefined) {
     h.state(cookieNamePolicy, cookiesPolicy, { ...cookiePolicy, ...cookieConfig })
   }
 

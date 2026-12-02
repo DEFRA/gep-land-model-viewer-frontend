@@ -6,16 +6,17 @@ const exemptPaths = new Set([
   '/eula', '/cookies', '/privacy', '/accessibility-statement', '/health', '/favicon.ico'
 ])
 
+const cookieName = config.get('eula.cookieName')
 const legacyCookieName = 'atlas_viewer_eula'
 
 export function saveEulaAcceptance (h) {
   const now = new Date()
   const ttl = addMonths(now, config.get('eula.expiryMonths')).getTime() - now.getTime()
-  h.state(config.get('eula.cookieName'), 'accepted', { ttl })
+  h.state(cookieName, 'accepted', { ttl })
 }
 
 export function hasAcceptedEula (request, h) {
-  const current = request.state[config.get('eula.cookieName')]
+  const current = request.state[cookieName]
   const legacy = request.state[legacyCookieName]
 
   if (legacy !== undefined) {
@@ -42,7 +43,7 @@ export const eulaGate = {
         clearInvalid: true,
         ignoreErrors: true
       }
-      server.state(config.get('eula.cookieName'), cookieOptions)
+      server.state(cookieName, cookieOptions)
       server.state(legacyCookieName, cookieOptions)
 
       server.ext('onPostAuth', (request, h) => {
