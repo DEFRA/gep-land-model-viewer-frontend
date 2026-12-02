@@ -1,3 +1,5 @@
+import { config } from '../../../config/config.js'
+
 export const mockAuthCredentials = {
   strategy: 'session',
   credentials: {
@@ -10,4 +12,14 @@ export const mockAuthCredentials = {
     expiresIn: 4886000,
     expiresAt: '2099-01-01T00:00:00.000Z'
   }
+}
+
+export function injectWithAcceptedEula (server, options) {
+  return server.inject({
+    ...options,
+    headers: {
+      ...options.headers,
+      cookie: [`${config.get('eula.cookieName')}=accepted`, options.headers?.cookie].filter(Boolean).join('; ')
+    }
+  })
 }

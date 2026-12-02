@@ -324,3 +324,9 @@ information providers in the public sector to license the use and re-use of thei
 licence.
 
 It is designed to encourage use and re-use of information freely and flexibly, with only a few conditions.
+
+## End User Licence Agreement
+
+Signed-in users must accept the agreement at `/eula` before opening the viewer or accessing its data endpoints. The map information menu and page footer link to the agreement. Accepting returns the user to their original viewer URL, including its query string.
+
+`EULA_URL` overrides the default licence link. `EULA_COOKIE_EXPIRY_MONTHS` sets the lifetime of the essential `atlas_viewer_eula` cookie in positive whole calendar months and defaults to 12. Users must accept again if the cookie expires or is deleted.

@@ -15,6 +15,15 @@ const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
 
 convict.addFormats(convictFormatWithValidator)
+convict.addFormat({
+  name: 'positive-months',
+  validate (value) {
+    if (!Number.isInteger(value) || value < 1) {
+      throw new Error('must be a positive integer number of months')
+    }
+  },
+  coerce: Number
+})
 
 export const config = convict({
   serviceVersion: {
@@ -290,6 +299,25 @@ export const config = convict({
       doc: 'Use a cache and recompile templates each time',
       format: Boolean,
       default: isDevelopment
+    }
+  },
+  eula: {
+    cookieName: {
+      doc: 'Cookie recording acceptance of the Viewer EULA',
+      format: String,
+      default: 'atlas_viewer_eula'
+    },
+    expiryMonths: {
+      doc: 'Number of calendar months to remember EULA acceptance',
+      format: 'positive-months',
+      default: 12,
+      env: 'EULA_COOKIE_EXPIRY_MONTHS'
+    },
+    url: {
+      doc: 'URL of the full End User Licence Agreement',
+      format: 'url',
+      default: 'https://defra.sharepoint.com/sites/DEFRA-Com720/Guidance%20and%20Information/Forms/AllItems.aspx',
+      env: 'EULA_URL'
     }
   },
   cookieConsent: {

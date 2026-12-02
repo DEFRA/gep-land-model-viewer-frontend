@@ -7,6 +7,8 @@ export const cookiesGetController = {
   handler (request, h) {
     return h.view('cookies/index', {
       pageTitle: 'Cookies',
+      eulaCookieName: config.get('eula.cookieName'),
+      eulaExpiryMonths: config.get('eula.expiryMonths'),
       sessionCookieName: config.get('session.cookie.name'),
       temporarySessionCookieName: config.get('session.cache.name'),
       saved: request.query.saved === 'true',

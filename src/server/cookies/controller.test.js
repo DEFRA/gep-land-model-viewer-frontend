@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm'
 import { load } from 'cheerio'
 import { config } from '../../config/config.js'
-import { mockAuthCredentials } from '../common/test-helpers/auth.js'
+import { injectWithAcceptedEula, mockAuthCredentials } from '../common/test-helpers/auth.js'
 
 const cookieName = config.get('cookieConsent.name')
 const policy = (analytics, confirmed = true) => `${cookieName}=${Buffer.from(JSON.stringify({ essential: true, confirmed, analytics })).toString('base64')}`
@@ -27,9 +27,9 @@ describe('cookie consent integration', () => {
   })
 
   async function submit (payload, extraCookies = '') {
-    const page = await server.inject({ url: '/cookies', auth: mockAuthCredentials })
+    const page = await injectWithAcceptedEula(server, { url: '/cookies', auth: mockAuthCredentials })
     const $ = load(page.payload)
-    return server.inject({
+    return injectWithAcceptedEula(server, {
       method: 'POST',
       url: '/cookies',
       auth: mockAuthCredentials,
@@ -39,7 +39,7 @@ describe('cookie consent integration', () => {
   }
 
   test('first visit sets a default policy and shows the banner without GTM', async () => {
-    const response = await server.inject({ url: '/', auth: mockAuthCredentials })
+    const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials })
     expect(response.statusCode).toBe(200)
     expect(readPolicy(response)).toEqual({ essential: true, confirmed: false, analytics: false })
     const $ = load(response.payload)
@@ -63,7 +63,7 @@ describe('cookie consent integration', () => {
   })
 
   test('native banner form returns to the original URL with its query intact', async () => {
-    const page = await server.inject({ url: '/?q=water&sort=titleAsc', auth: mockAuthCredentials })
+    const page = await injectWithAcceptedEula(server, { url: '/?q=water&sort=titleAsc', auth: mockAuthCredentials })
     expect(load(page.payload)('input[name="returnUrl"]').val()).toBe('/?q=water&sort=titleAsc')
     const response = await submit({ analytics: 'true', async: 'false', returnUrl: '/?q=water&sort=titleAsc' })
     expect(response.statusCode).toBe(302)
@@ -79,12 +79,12 @@ describe('cookie consent integration', () => {
   test('preference form redirects to the saved message', async () => {
     const response = await submit({ analytics: 'false', async: 'false' })
     expect(response.headers.location).toBe('/cookies?saved=true')
-    const page = await server.inject({ url: response.headers.location, auth: mockAuthCredentials, headers: { cookie: cookieHeader(response) } })
+    const page = await injectWithAcceptedEula(server, { url: response.headers.location, auth: mockAuthCredentials, headers: { cookie: cookieHeader(response) } })
     expect(page.payload).toContain('Your cookie settings were saved')
   })
 
   test.each(['/', '/cookies'])('accepted consent loads GTM with a CSP nonce on %s', async (url) => {
-    const response = await server.inject({ url, auth: mockAuthCredentials, headers: { cookie: policy(true) } })
+    const response = await injectWithAcceptedEula(server, { url, auth: mockAuthCredentials, headers: { cookie: policy(true) } })
     const $ = load(response.payload)
     const script = $('script').filter((_, el) => $(el).text().includes('gtm.start'))
     expect(script).toHaveLength(1)
@@ -101,39 +101,39 @@ describe('cookie consent integration', () => {
     const expired = response.headers['set-cookie'].filter((value) => value.includes('Max-Age=0'))
     expect(expired).toHaveLength(6)
     expect(expired.join(';')).not.toContain('unrelated')
-    const page = await server.inject({ url: '/', auth: mockAuthCredentials, headers: { cookie: policy(false) + analyticsCookies } })
+    const page = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: policy(false) + analyticsCookies } })
     expect(page.payload).not.toContain('gtm.start')
     expect(page.headers['set-cookie'].filter((value) => value.includes('Max-Age=0'))).toHaveLength(6)
   })
 
   test('unconfirmed visits do not remove shared analytics cookies server-side', async () => {
-    const response = await server.inject({ url: '/', auth: mockAuthCredentials, headers: { cookie: '_ga=shared' } })
+    const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: '_ga=shared' } })
     expect(response.headers['set-cookie'].join(';')).not.toContain('_ga=')
   })
 
   test('unconfirmed analytics preference does not load GTM', async () => {
-    const response = await server.inject({ url: '/', auth: mockAuthCredentials, headers: { cookie: policy(true, false) } })
+    const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: policy(true, false) } })
     expect(response.payload).not.toContain('gtm.start')
     expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
   })
 
   test('shared legacy cookies do not grant consent for this service', async () => {
     const legacy = `defra_cookies_policy=${encodeURIComponent(JSON.stringify({ analytics: true }))}; defra_cookies_policy_set=true`
-    const response = await server.inject({ url: '/', auth: mockAuthCredentials, headers: { cookie: legacy } })
+    const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: legacy } })
     expect(response.payload).not.toContain('gtm.start')
     expect(readPolicy(response).confirmed).toBe(false)
     expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
   })
 
   test.each(['bad-json', Buffer.from('null').toString('base64'), Buffer.from('{"analytics":"true"}').toString('base64')])('invalid policy resets consent safely: %s', async (value) => {
-    const response = await server.inject({ url: '/', auth: mockAuthCredentials, headers: { cookie: `${cookieName}=${value}` } })
+    const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: `${cookieName}=${value}` } })
     expect(response.statusCode).toBe(200)
     expect(response.payload).not.toContain('gtm.start')
     expect(readPolicy(response).confirmed).toBe(false)
   })
 
   test('cookie page renders the preference and hides the banner', async () => {
-    const response = await server.inject({ url: '/cookies', auth: mockAuthCredentials, headers: { cookie: policy(true) } })
+    const response = await injectWithAcceptedEula(server, { url: '/cookies', auth: mockAuthCredentials, headers: { cookie: policy(true) } })
     const $ = load(response.payload)
     expect($('input[name="analytics"]:checked').val()).toBe('true')
     expect($('.js-cookies-container')).toHaveLength(0)
@@ -142,7 +142,7 @@ describe('cookie consent integration', () => {
   })
 
   test.each([undefined, false, true])('queues consent defaults before GTM for analytics preference %s', async (analytics) => {
-    const response = await server.inject({
+    const response = await injectWithAcceptedEula(server, {
       url: '/',
       auth: mockAuthCredentials,
       headers: analytics === undefined ? {} : { cookie: policy(analytics) }
@@ -172,7 +172,7 @@ describe('cookie consent integration', () => {
   })
 
   test('CSRF token is required', async () => {
-    const response = await server.inject({ method: 'POST', url: '/cookies', auth: mockAuthCredentials, payload: { analytics: true, async: true } })
+    const response = await injectWithAcceptedEula(server, { method: 'POST', url: '/cookies', auth: mockAuthCredentials, payload: { analytics: true, async: true } })
     expect(response.statusCode).toBe(403)
   })
 

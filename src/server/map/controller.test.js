@@ -1,6 +1,6 @@
 import { createServer } from '../server.js'
 import { statusCodes } from '../common/constants/status-codes.js'
-import { mockAuthCredentials } from '../common/test-helpers/auth.js'
+import { injectWithAcceptedEula, mockAuthCredentials } from '../common/test-helpers/auth.js'
 import { config } from '../../config/config.js'
 
 describe('#mapController', () => {
@@ -16,7 +16,7 @@ describe('#mapController', () => {
   })
 
   test('renders the map page', async () => {
-    const { result, statusCode } = await server.inject({
+    const { result, statusCode } = await injectWithAcceptedEula(server, {
       method: 'GET',
       url: '/',
       auth: mockAuthCredentials
@@ -37,7 +37,7 @@ describe('#mapController', () => {
     config.set('satisfactionSurveyUrl', 'https://survey.example.test/')
 
     try {
-      const { result } = await server.inject({ method: 'GET', url: '/', auth: mockAuthCredentials })
+      const { result } = await injectWithAcceptedEula(server, { method: 'GET', url: '/', auth: mockAuthCredentials })
 
       expect(result).toEqual(expect.stringContaining('data-satisfaction-survey-url="https://survey.example.test/"'))
     } finally {
@@ -46,7 +46,7 @@ describe('#mapController', () => {
   })
 
   test('applies map CSP for dataset hosts, blob workers and runtime styles', async () => {
-    const mapResp = await server.inject({ method: 'GET', url: '/', auth: mockAuthCredentials })
+    const mapResp = await injectWithAcceptedEula(server, { method: 'GET', url: '/', auth: mockAuthCredentials })
     const mapCsp = mapResp.headers['content-security-policy']
     const styleNonce = mapResp.result.match(/<main[^>]+data-style-nonce="([^"]+)"/)?.[1]
     const styleSource = mapCsp.split(';').find(directive => directive.trim().startsWith('style-src '))
@@ -54,7 +54,7 @@ describe('#mapController', () => {
     expect(mapCsp).toContain('blob:')
     expect(styleSource).toContain(`'nonce-${styleNonce}'`)
 
-    const cookiesResp = await server.inject({ method: 'GET', url: '/cookies', auth: mockAuthCredentials })
+    const cookiesResp = await injectWithAcceptedEula(server, { method: 'GET', url: '/cookies', auth: mockAuthCredentials })
     const cookiesCsp = cookiesResp.headers['content-security-policy']
     expect(cookiesCsp).not.toContain('https://environment.data.gov.uk')
   })

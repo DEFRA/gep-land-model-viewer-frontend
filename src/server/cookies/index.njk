@@ -40,13 +40,18 @@
         ],
         rows: [
           [
+            { text: eulaCookieName },
+            { text: "Remembers that you have accepted the End User Licence Agreement" },
+            { text: (eulaExpiryMonths ~ " month" ~ ("" if eulaExpiryMonths == 1 else "s")) }
+          ],
+          [
             { text: cookieName },
             { text: "Saves your cookie consent settings" },
             { text: "1 year" }
           ],
           [
             { text: "crumb" },
-            { text: "Protects cookie preference submissions" },
+            { text: "Protects form submissions" },
             { text: "Session" }
           ],
           [
