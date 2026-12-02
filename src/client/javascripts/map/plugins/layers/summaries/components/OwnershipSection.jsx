@@ -8,6 +8,8 @@ import { IdList } from './IdList.jsx'
 import { CountSummary } from './CountSummary.jsx'
 import { formatCount } from './format.js'
 
+const INSPIRE_KNOWLEDGE_BASE_URL = 'https://knowledge-base.inspire.ec.europa.eu/overview_en'
+
 /** @param {import('../model.js').Ownership | null} ownership */
 function getOwnershipPreview (ownership) {
   const titles = ownership?.titles
@@ -27,7 +29,12 @@ function OwnershipDetail ({ ownership }) {
 
   const { titles } = ownership
 
-  const info = <InfoPopover label='About INSPIRE IDs' container={detailRef}>Use this ID to search the Land Registry for the registered title. It identifies the polygon, not the owner.</InfoPopover>
+  const info = (
+    <InfoPopover label='About INSPIRE IDs' container={detailRef}>
+      An INSPIRE ID is a unique identification number assigned to a map polygon (land feature or property boundary) under the EU's{' '}
+      <a className='govuk-link govuk-link--inverse' href={INSPIRE_KNOWLEDGE_BASE_URL} target='_blank' rel='noreferrer noopener'>INSPIRE Directive (opens in new tab)</a>.
+    </InfoPopover>
+  )
 
   if (titles.length === 1) {
     const [title] = titles
