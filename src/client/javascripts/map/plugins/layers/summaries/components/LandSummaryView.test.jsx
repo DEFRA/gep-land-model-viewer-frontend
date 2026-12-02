@@ -385,20 +385,19 @@ describe('LandSummaryView', () => {
       button.focus()
       await act(async () => { fireEvent.click(button) })
       expect(view.getByRole('status').textContent).toBe(`${label} copied`)
-      expect(view.getByText('Copied!')).toBeTruthy()
+      expect(view.queryByText('Copied!')).toBeNull()
       expect(button.querySelector('.app-map__summary-copy-check')).toBeTruthy()
       expect(document.activeElement).toBe(button)
       expect(writeText).toHaveBeenCalledWith(button.querySelector('span').textContent)
 
       act(() => { vi.advanceTimersByTime(3000) })
-      expect(view.queryByText('Copied!')).toBeNull()
       expect(button.querySelector('.app-map__summary-copy-check')).toBeNull()
       expect(view.getByRole('status').textContent).toBe('')
 
       writeText.mockRejectedValue(new Error('Denied'))
       await act(async () => { fireEvent.click(button) })
       expect(view.getByRole('status').textContent).toContain(`Could not copy ${label}`)
-      expect(view.queryByText('Copied!')).toBeNull()
+      expect(button.querySelector('.app-map__summary-copy-check')).toBeNull()
     } finally {
       view.unmount()
       vi.useRealTimers()

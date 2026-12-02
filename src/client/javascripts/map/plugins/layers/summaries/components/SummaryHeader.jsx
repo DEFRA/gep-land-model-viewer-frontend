@@ -50,7 +50,6 @@ function CopyIdentifier ({ label, value }) {
       <button className='app-map__summary-copy' type='button' onClick={copy} title={copied ? undefined : `Copy ${label} to clipboard`} aria-label={`Copy ${label} ${value}`}>
         <span>{value}</span>
         <Icon className={copied ? 'app-map__summary-copy-check' : undefined} aria-hidden='true' />
-        {copied && <span className='app-map__summary-copy-popup' aria-hidden='true'>Copied!</span>}
       </button>
       <output className='govuk-visually-hidden' aria-atomic='true'>{message}</output>
     </>
