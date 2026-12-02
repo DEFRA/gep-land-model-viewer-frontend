@@ -1,5 +1,6 @@
 const PAGE_LINKS = [
   { text: 'Accessibility statement', href: '/accessibility-statement' },
+  { text: 'End User Licence Agreement', href: '/eula' },
   { text: 'Cookies', href: '/cookies' },
   { text: 'Privacy', href: '/privacy' }
 ]

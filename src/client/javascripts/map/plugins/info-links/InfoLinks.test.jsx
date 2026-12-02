@@ -15,6 +15,7 @@ describe('InfoLinks', () => {
       GUIDANCE_URL,
       SATISFACTION_SURVEY_URL,
       '/accessibility-statement',
+      '/eula',
       '/cookies',
       '/privacy'
     ])
@@ -22,6 +23,7 @@ describe('InfoLinks', () => {
       'Guidance (opens in new tab)',
       'Give feedback (opens in new tab)',
       'Accessibility statement (opens in new tab)',
+      'End User Licence Agreement (opens in new tab)',
       'Cookies (opens in new tab)',
       'Privacy (opens in new tab)'
     ])

@@ -1,0 +1,44 @@
+{% extends 'layouts/page.njk' %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+
+{% block content %}
+  <div class="govuk-grid-row govuk-!-padding-top-9">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorMessage %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: [{ text: errorMessage, href: "#accept-eula" }]
+        }) }}
+      {% endif %}
+      <h1 class="govuk-heading-l">
+        <span class="govuk-caption-l">{{ serviceName }}</span>
+        Before you continue
+      </h1>
+      <p class="govuk-body">By using ATLAS you agree:</p>
+      <ul class="govuk-list govuk-list--bullet">
+        <li>not to share your account</li>
+        <li>to use data only for approved Defra business purposes</li>
+        <li>to comply with data licence restrictions</li>
+        <li>not to redistribute restricted datasets</li>
+      </ul>
+      <p class="govuk-body"><a class="govuk-link" href="{{ eulaUrl }}" target="_blank" rel="noreferrer noopener">Read the full End User Licence Agreement (opens in new tab)</a></p>
+      <form method="post" action="/eula" novalidate>
+        <input type="hidden" name="returnUrl" value="{{ returnUrl }}">
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        {{ govukCheckboxes({
+          name: "acceptEula",
+          errorMessage: { text: errorMessage } if errorMessage else null,
+          items: [{
+            id: "accept-eula",
+            value: "accepted",
+            checked: accepted,
+            text: "I have read and agree to the End User Licence Agreement"
+          }]
+        }) }}
+        {{ govukButton({ text: "Continue" }) }}
+      </form>
+    </div>
+  </div>
+{% endblock %}

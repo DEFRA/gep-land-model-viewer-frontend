@@ -25,6 +25,7 @@ import { cognitoClientAssertion } from './common/helpers/auth/client-assertion/c
 import { mockClientAssertion } from './common/helpers/auth/client-assertion/mock.js'
 import { sessionStrategy } from './common/helpers/auth/session-strategy.js'
 import { cookieConsent } from './common/helpers/cookie-consent.js'
+import { eulaGate } from './common/helpers/eula.js'
 import { csrf } from './common/helpers/csrf.js'
 
 export async function createServer () {
@@ -99,6 +100,7 @@ export async function createServer () {
     securityHeaders,
     csrf,
     cookieConsent,
+    eulaGate,
     router
   ])
 
