@@ -36,11 +36,13 @@ function CopyIdentifier ({ label, value }) {
     }
   }
 
-  let message = ''
+  let message
   if (copied) {
     message = `${label} copied`
   } else if (result === 'failed') {
     message = `Could not copy ${label}. Select the identifier to copy it.`
+  } else {
+    message = ''
   }
 
   return (
