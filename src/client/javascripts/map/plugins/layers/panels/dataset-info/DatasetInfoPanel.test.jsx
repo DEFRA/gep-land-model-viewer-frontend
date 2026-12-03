@@ -28,7 +28,7 @@ describe('DatasetInfoPanel', () => {
       creationDate: '2013-01-01',
       updatedAt: '2026-03-15',
       places: ['England', 'Wales'],
-      resolution: { scaleDenominators: [10000], distances: ['10 m'] },
+      resolution: { scaleDenominators: [10000], distances: ['2500urn:ogc:def:uom:EPSG::9001'] },
       format: ['GeoPackage', 'GeoJSON']
     })
 
@@ -41,7 +41,7 @@ describe('DatasetInfoPanel', () => {
       ['Categories', 'Environment, Inland waters'],
       ['Creation date', '1 January 2013'],
       ['Last updated', '15 March 2026'],
-      ['Resolution', '1:10,000, 10m'],
+      ['Resolution', '1:10,000, 2500m'],
       ['Geographic extent', 'England, Wales'],
       ['Available file formats', 'GeoPackage, GeoJSON']
     ]) {
