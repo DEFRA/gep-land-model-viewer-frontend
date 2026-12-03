@@ -24,6 +24,8 @@ describe('formatResolution', () => {
     ['2m', { scaleDenominators: [], distances: ['2 m'] }],
     ['2m', { scaleDenominators: [], distances: ['  2 m  '] }],
     ['0.5m', { scaleDenominators: [], distances: ['0.5 m'] }],
+    ['2500m', { scaleDenominators: [], distances: ['2500urn:ogc:def:uom:EPSG::9001', '2500 m'] }],
+    ['0.5m', { scaleDenominators: [], distances: ['  0.5 urn:ogc:def:uom:EPSG::9001  '] }],
     ['1:250,000, 2m', { scaleDenominators: [250000], distances: ['2 m'] }],
     [EMPTY, null]
   ])('formats resolution as "%s"', (expected, resolution) => {

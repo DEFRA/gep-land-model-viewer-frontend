@@ -19,7 +19,9 @@ export function formatResolution (resolution) {
   const scales = resolution.scaleDenominators
     .map((value) => `1:${value.toLocaleString('en-GB')}`)
   const distances = resolution.distances
-    .map((value) => value.trim().replaceAll(/(\d)\s+(?=[a-z])/gi, '$1'))
+    .map((value) => value.trim()
+      .replace(/(\d)\s*urn:ogc:def:uom:EPSG::9001$/, '$1m')
+      .replaceAll(/(\d)\s+(?=[a-z])/gi, '$1'))
 
   return [...new Set([...scales, ...distances])].join(', ')
 }
