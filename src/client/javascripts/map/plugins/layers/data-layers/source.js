@@ -14,6 +14,7 @@ export const DEFAULT_OPACITY = 0.5
  * @property {number} [minZoom] First visible zoom level for FlatGeobuf detail
  * @property {{ type: 'cog', url: string }} [overview] COG underlay for a FlatGeobuf source
  * @property {string[]} [layers] WMS layer names. Fetched from capabilities when omitted or empty
+ * @property {{ label: string, fill: number[] }[] | null} [legend] Legend entries the WMS service publishes for its layer
  * @property {string} [attribution] Credit displayed while the layer is visible
  */
 
@@ -46,4 +47,13 @@ export function sourceFor (styleConfig, assets) {
   }
 
   throw new Error('Missing map data')
+}
+
+/**
+ * Builds a source for a layer served by a web service.
+ * @param {{ type: 'wms', url: string, layer: string }} service Web service configuration from the release manifest
+ * @returns {LayerSource}
+ */
+export function serviceSourceFor (service) {
+  return { type: service.type, url: service.url, layers: [service.layer], opacity: DEFAULT_OPACITY }
 }

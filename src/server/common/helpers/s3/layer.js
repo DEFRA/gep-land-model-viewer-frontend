@@ -9,12 +9,19 @@ const logger = createLogger()
  */
 
 /**
- * @typedef {object} LayerResponse
+ * @typedef {object} FileLayerResponse
  * @property {string | null} manifestVersion S3 version ID of manifest.json, null when unavailable
  * @property {string} generatedAt When the pipeline published the release
  * @property {object} styleConfig The release's style.json
  * @property {Record<string, { name?: string, date?: string | null }>} [dataSources] The release's data sources by theme, when the manifest has them
  * @property {Record<string, AssetUrls>} assets Asset URLs, with a version parameter when the manifest supplies one
+ */
+
+/**
+ * @typedef {object} ServiceLayerResponse
+ * @property {string | null} manifestVersion S3 version ID of manifest.json, null when unavailable
+ * @property {string} generatedAt When the pipeline published the release
+ * @property {import('./client.js').Release['service']} service Web service configuration
  */
 
 /**
@@ -46,7 +53,7 @@ function assetUrls (assetFiles, files, assetsPath) {
  * @param {Record<string, AssetFiles>} assetFiles Asset filenames by type
  * @param {string} assetsPath URL path of the layer's asset route
  * @param {Record<string, string>} [jsonFiles] Further JSON files to return by key, read at their manifest versions
- * @returns {Promise<(LayerResponse & Record<string, unknown>) | null>} null when the prefix has no manifest
+ * @returns {Promise<(FileLayerResponse & Record<string, unknown>) | ServiceLayerResponse | null>} null when the prefix has no manifest
  */
 export async function getLayer (prefix, assetFiles, assetsPath, jsonFiles = {}) {
   logger.debug({ prefix }, 'Loading layer release')
@@ -56,7 +63,12 @@ export async function getLayer (prefix, assetFiles, assetsPath, jsonFiles = {}) 
     return null
   }
 
-  const { manifestVersion, generatedAt, files, dataSources } = release
+  const { manifestVersion, generatedAt, files, dataSources, service } = release
+  if (service) {
+    logger.debug({ prefix }, 'Layer release loaded')
+    return { manifestVersion, generatedAt, service }
+  }
+
   const [styleConfig, json] = await Promise.all([
     getJson(prefix, 'style.json', files['style.json']),
     Promise.all(Object.entries(jsonFiles).map(async ([key, filename]) => [key, await getJson(prefix, filename, files[filename])]))

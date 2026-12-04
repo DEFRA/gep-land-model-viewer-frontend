@@ -21,9 +21,11 @@ const { default: ImageLayer } = await import('ol/layer/Image.js')
 const { default: ImageWMS } = await import('ol/source/ImageWMS.js')
 const {
   createWmsLayer,
+  fetchWmsLegend,
   resetCapabilitiesCache,
   getSourceUrl,
-  getVisibleWmsLayers
+  getVisibleWmsLayers,
+  wmsRequestUrl
 } = await import('./wms.js')
 
 function wmsDataset (source = {}) {
@@ -69,6 +71,7 @@ describe('#createWmsLayer', () => {
     expect(global.fetch).not.toHaveBeenCalled()
     expect(ImageWMS).toHaveBeenCalledWith(
       expect.objectContaining({
+        serverType: 'geoserver',
         params: expect.objectContaining({
           LAYERS: 'layer1,layer2',
           CRS: 'EPSG:27700'
@@ -139,6 +142,84 @@ describe('#createWmsLayer', () => {
 
     expect(global.fetch).toHaveBeenCalledTimes(1)
     expect(layer).not.toBeNull()
+  })
+})
+
+describe('#fetchWmsLegend', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function colourMap (entries) {
+    return { Legend: [{ layerName: 'Elevation', rules: [{ symbolizers: [{ Raster: { colormap: { entries } } }] }] }] }
+  }
+
+  function stubLegend (body) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => body }))
+  }
+
+  test('reads the colour map entries as labelled fills', async () => {
+    stubLegend(colourMap([
+      { label: 'less than -12 metres', quantity: '-12', color: '#004DA8' },
+      { label: '0 to 5 metres', quantity: '5', color: '#FFFFBE', opacity: '0.5' }
+    ]))
+
+    const legend = await fetchWmsLegend('https://example.com/wms', 'Elevation')
+
+    expect(legend).toEqual([
+      { label: 'less than -12 metres', fill: [0, 77, 168, 1] },
+      { label: '0 to 5 metres', fill: [255, 255, 190, 0.5] }
+    ])
+    expect(fetch).toHaveBeenCalledWith(
+      'https://example.com/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=Elevation&FORMAT=application%2Fjson',
+      { signal: undefined }
+    )
+  })
+
+  test('leaves out transparent entries', async () => {
+    stubLegend(colourMap([
+      { label: 'No data', quantity: '-9999', color: '#000000', opacity: '0' },
+      { label: '0 to 5 metres', quantity: '5', color: '#FFFFBE' }
+    ]))
+
+    expect(await fetchWmsLegend('https://example.com/wms', 'Elevation')).toEqual([
+      { label: '0 to 5 metres', fill: [255, 255, 190, 1] }
+    ])
+  })
+
+  test('labels an unlabelled entry with its value', async () => {
+    stubLegend(colourMap([{ quantity: '5', color: '#FFFFBE' }]))
+
+    expect(await fetchWmsLegend('https://example.com/wms', 'Elevation')).toEqual([
+      { label: '5', fill: [255, 255, 190, 1] }
+    ])
+  })
+
+  test('returns null when the layer has no colour map', async () => {
+    stubLegend({ Legend: [{ rules: [{ symbolizers: [{ Polygon: { fill: '#A87000' } }] }] }] })
+
+    expect(await fetchWmsLegend('https://example.com/wms', 'Coverage')).toBeNull()
+  })
+
+  test('returns null when the legend cannot be read', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
+    expect(await fetchWmsLegend('https://example.com/wms', 'Elevation')).toBeNull()
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    expect(await fetchWmsLegend('https://example.com/wms', 'Elevation')).toBeNull()
+  })
+
+  test('rethrows when the request is aborted', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError')))
+
+    await expect(fetchWmsLegend('https://example.com/wms', 'Elevation', controller.signal)).rejects.toThrow('Aborted')
+  })
+})
+
+describe('#wmsRequestUrl', () => {
+  test('keeps the parameters the service URL already has', () => {
+    expect(wmsRequestUrl('https://example.com/wms?map=terrain', { REQUEST: 'GetLegendGraphic', FORMAT: 'image/png' }))
+      .toBe('https://example.com/wms?map=terrain&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng')
   })
 })
 

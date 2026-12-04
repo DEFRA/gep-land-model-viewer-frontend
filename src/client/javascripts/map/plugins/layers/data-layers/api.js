@@ -1,14 +1,24 @@
 import { authenticatedFetch } from '../../../authenticated-fetch.js'
-import { sourceFor } from './source.js'
+import { serviceSourceFor, sourceFor } from './source.js'
 import { matchThemeFieldsToFgbColumns } from './layers/fgb-columns.js'
+import { fetchWmsLegend } from './layers/wms.js'
 
 /**
- * @typedef {object} LayerResponse
+ * @typedef {object} FileLayerResponse
  * @property {string | null} manifestVersion S3 version ID of manifest.json, null when unavailable
  * @property {string} generatedAt When the pipeline published the release
  * @property {{ themes: object[] }} styleConfig
  * @property {{ cog?: string, fgb?: string }} assets Asset URLs pinned to the release's file versions
  */
+
+/**
+ * @typedef {object} ServiceLayerResponse
+ * @property {string | null} manifestVersion S3 version ID of manifest.json, null when unavailable
+ * @property {string} generatedAt When the pipeline published the release
+ * @property {{ type: 'wms', url: string, layer: string }} service Web service configuration
+ */
+
+/** @typedef {FileLayerResponse | ServiceLayerResponse} LayerResponse */
 
 export async function getJson (url, signal) {
   const response = await authenticatedFetch(url, { signal })
@@ -27,8 +37,13 @@ export async function getJson (url, signal) {
  */
 export async function loadLayer (id, url, signal) {
   /** @type {LayerResponse} */
-  const { styleConfig, assets } = await getJson(url, signal)
-  const source = sourceFor(styleConfig, assets)
+  const layer = await getJson(url, signal)
+  if ('service' in layer) {
+    const { service } = layer
+    return { id, source: { ...serviceSourceFor(service), legend: await fetchWmsLegend(service.url, service.layer, signal) } }
+  }
+
+  const source = sourceFor(layer.styleConfig, layer.assets)
 
   return { id, source: source.type === 'fgb' ? await matchThemeFieldsToFgbColumns(source) : source }
 }

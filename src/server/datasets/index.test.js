@@ -208,6 +208,17 @@ test('keeps reading the versions a layer loaded after a newer release is publish
   expect(send.mock.calls[0][0].input).toStrictEqual({ Bucket: 'datasets', Key: `${LOCAL}/data.fgb`, VersionId: 'old-fgb', Range: 'bytes=0-3' })
 })
 
+test('returns the map service of a service release without reading a style', async () => {
+  const service = { type: 'wms', url: 'https://example.com/wms', layer: 'Elevation' }
+  serveObjects(send, LOCAL, { 'manifest.json': jsonObject({ generatedAt, service }, AWS_VERSION_ID) })
+
+  const response = await get(LAYER)
+
+  expect(response.statusCode).toBe(200)
+  expect(response.result).toEqual({ manifestVersion: AWS_VERSION_ID, generatedAt, service })
+  expect(send).toHaveBeenCalledOnce()
+})
+
 test('returns 404 when the dataset has no manifest', async () => {
   serveObjects(send, LOCAL, { 'style.json': jsonObject(styleConfig) })
 
@@ -227,6 +238,10 @@ test.each([
   { release: 'manifest with an empty version', manifestBody: manifest({ 'style.json': null, 'data.tif': '' }) },
   { release: 'manifest with a version over 1,024 bytes', manifestBody: manifest({ 'style.json': null, 'data.tif': 'é'.repeat(513) }) },
   { release: 'manifest without a style entry', manifestBody: manifest({ 'data.tif': null }) },
+  { release: 'service of an unknown type', manifestBody: { ...manifest({}), service: { type: 'wfs', url: 'https://example.com/wfs', layer: 'Elevation' } } },
+  { release: 'service without a URL', manifestBody: { ...manifest({}), service: { type: 'wms', url: 'example.com/wms', layer: 'Elevation' } } },
+  { release: 'service without a layer', manifestBody: { ...manifest({}), service: { type: 'wms', url: 'https://example.com/wms' } } },
+  { release: 'service with several layers', manifestBody: { ...manifest({}), service: { type: 'wms', url: 'https://example.com/wms', layer: ['Elevation', 'Hillshade'] } } },
   { release: 'style that is not JSON', style: '{ not json' },
   { release: 'style that is not an object', style: 'null' },
   { release: 'style that is an array', style: [] }

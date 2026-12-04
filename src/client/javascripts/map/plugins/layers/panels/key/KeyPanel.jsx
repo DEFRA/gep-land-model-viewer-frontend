@@ -1,9 +1,10 @@
 import { getKeyEntries } from './key-entries.js'
 import { StyleSwatch } from '../shared/StyleSwatch.jsx'
+import { wmsRequestUrl } from '../../data-layers/layers/wms.js'
 
 function WmsLegend ({ baseUrl, name }) {
   const label = name.replaceAll('_', ' ')
-  const src = `${baseUrl}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=${encodeURIComponent(name)}&FORMAT=image/png`
+  const src = wmsRequestUrl(baseUrl, { REQUEST: 'GetLegendGraphic', LAYER: name, FORMAT: 'image/png' })
 
   return (
     <div className='app-map__key-legend-row'>

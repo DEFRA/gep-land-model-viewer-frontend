@@ -61,7 +61,7 @@ describe('KeyPanel', () => {
     const images = [...view.container.querySelectorAll('img')]
     expect(images).toHaveLength(2)
     expect(images[0].getAttribute('src')).toBe(
-      'https://environment.data.gov.uk/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=flood_zone_2&FORMAT=image/png'
+      'https://environment.data.gov.uk/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=flood_zone_2&FORMAT=image%2Fpng'
     )
     expect(images[0].getAttribute('alt')).toBe('Legend for flood zone 2')
     expect(images[0].crossOrigin).toBe('anonymous')

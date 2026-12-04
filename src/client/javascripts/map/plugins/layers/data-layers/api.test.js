@@ -1,5 +1,6 @@
 import { loadLayer } from './api.js'
 import { matchThemeFieldsToFgbColumns } from './layers/fgb-columns.js'
+import { fetchWmsLegend } from './layers/wms.js'
 
 const { matchedStyleConfig } = vi.hoisted(() => ({
   matchedStyleConfig: { themes: [{ band: 1, field: 'themname' }] }
@@ -9,7 +10,14 @@ vi.mock('./layers/fgb-columns.js', () => ({
   matchThemeFieldsToFgbColumns: vi.fn(async (source) => ({ ...source, styleConfig: matchedStyleConfig }))
 }))
 
-afterEach(() => vi.unstubAllGlobals())
+vi.mock('./layers/wms.js', () => ({
+  fetchWmsLegend: vi.fn(async () => null)
+}))
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
 
 function stubResponse (body) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => body })))
@@ -45,6 +53,18 @@ test('does not read FlatGeobuf columns for a COG-only layer', async () => {
 
   await loadLayer('dataset', '/api/datasets/dataset/layer')
 
+  expect(matchThemeFieldsToFgbColumns).not.toHaveBeenCalled()
+})
+
+test('builds a WMS source with its legend when a map service draws the layer', async () => {
+  const legend = [{ label: 'Below 0 metres', fill: [0, 77, 168, 1] }]
+  fetchWmsLegend.mockResolvedValueOnce(legend)
+  stubResponse({ manifestVersion: null, generatedAt: '2026-12-04T00:00:00.000Z', service: { type: 'wms', url: 'https://example.com/wms', layer: 'Elevation' } })
+
+  const dataset = await loadLayer('dataset', '/api/datasets/dataset/layer')
+
+  expect(dataset).toEqual({ id: 'dataset', source: { type: 'wms', url: 'https://example.com/wms', layers: ['Elevation'], opacity: 0.5, legend } })
+  expect(fetchWmsLegend).toHaveBeenCalledWith('https://example.com/wms', 'Elevation', undefined)
   expect(matchThemeFieldsToFgbColumns).not.toHaveBeenCalled()
 })
 
