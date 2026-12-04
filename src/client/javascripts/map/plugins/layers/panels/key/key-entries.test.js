@@ -68,6 +68,14 @@ describe('getKeyEntries', () => {
     })).toEqual([])
   })
 
+  test('lists the legend a WMS service publishes in place of its legend image', () => {
+    const legend = [{ label: 'Below 0 metres', fill: [0, 77, 168, 1] }, { label: '0 to 5 metres', fill: [255, 255, 190, 1] }]
+
+    expect(getKeyEntries(createPluginState({
+      layers: [{ id: 'flood', ready: true, wmsLayerNames: ['Elevation'], source: { type: 'wms', url: '/wms', legend } }]
+    }))).toEqual([{ type: 'style', id: 'flood', label: 'Flood Zones', styles: legend }])
+  })
+
   test('omits a WMS entry whose loading result has no layer names', () => {
     expect(getKeyEntries(createPluginState({
       layers: [{ id: 'flood', ready: true }]

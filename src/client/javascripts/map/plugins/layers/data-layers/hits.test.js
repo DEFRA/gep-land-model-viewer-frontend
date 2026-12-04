@@ -65,7 +65,8 @@ const datasets = [
   }
 ]
 
-vi.mock('./layers/wms.js', () => ({
+vi.mock('./layers/wms.js', async importOriginal => ({
+  ...await importOriginal(),
   getVisibleWmsLayers: vi.fn(() => []),
   getSourceUrl: vi.fn(() => 'https://example.com/wms')
 }))
@@ -650,6 +651,25 @@ describe('#createLayerHits', () => {
     hits[0].select()
 
     expect(highlightedFeatures(map)).toHaveLength(1)
+  })
+
+  test('selecting a WMS hit without geometry marks the clicked point', async () => {
+    const wmsLayer = {
+      ...stubLayer('gep-flood'),
+      getSource: vi.fn(() => ({ getParams: () => ({ LAYERS: 'Lidar_Composite_Elevation_DTM_1m' }) }))
+    }
+    getVisibleWmsLayers.mockReturnValue([wmsLayer])
+    fetch.mockResolvedValue({
+      json: async () => ({ features: [{ properties: { Elevation: 68.9 }, geometry: null }] })
+    })
+    const map = createOlMap()
+
+    const hits = await getHits(map)
+    hits[0].select()
+
+    const [feature] = highlightedFeatures(map)
+    expect(feature.getGeometry().getType()).toBe('Point')
+    expect(feature.getGeometry().getCoordinates()).toEqual(COORDS)
   })
 
   test('clearSelection removes the highlight', async () => {

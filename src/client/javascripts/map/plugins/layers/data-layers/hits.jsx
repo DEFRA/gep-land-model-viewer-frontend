@@ -1,7 +1,7 @@
 import GeoJSON from 'ol/format/GeoJSON.js'
 import { layerStateFor, layerIdFor, overviewIdFor } from '../../../config/layers.js'
 import { EPSG_27700, UNKNOWN_LAYER_LABEL } from '../constants.js'
-import { getSourceUrl, getVisibleWmsLayers } from './layers/wms.js'
+import { getSourceUrl, getVisibleWmsLayers, wmsRequestUrl } from './layers/wms.js'
 import { queryFgbNearPoint } from './layers/fgb-lookup.js'
 import { DatasetAttributes } from '../datasets/DatasetAttributes.jsx'
 import { createHighlight } from '../inspection/highlight.js'
@@ -222,7 +222,11 @@ async function wmsHitsAt (map, layerStates, highlight, coords, signal) {
         stillValid: () => layer.getVisible(),
 
         select () {
-          highlight.show(geometries)
+          if (geometries.length) {
+            highlight.show(geometries)
+          } else {
+            highlight.showPoint(coords)
+          }
         },
 
         loadDetails: async () => features.map(feature => feature.properties ?? {}),
@@ -261,9 +265,7 @@ async function fetchFeatureInfo (layer, coords, map, signal) {
   const size = map.getSize()
   const extent = view.calculateExtent(size)
 
-  const params = new URLSearchParams({
-    SERVICE: 'WMS',
-    VERSION: '1.3.0',
+  const url = wmsRequestUrl(getSourceUrl(source), {
     REQUEST: 'GetFeatureInfo',
     LAYERS: layerNames,
     QUERY_LAYERS: layerNames,
@@ -276,7 +278,7 @@ async function fetchFeatureInfo (layer, coords, map, signal) {
     J: String(Math.round(pixel[1]))
   })
 
-  const response = await fetch(`${getSourceUrl(source)}?${params}`, { signal })
+  const response = await fetch(url, { signal })
   const data = await response.json()
   return data.features ?? []
 }

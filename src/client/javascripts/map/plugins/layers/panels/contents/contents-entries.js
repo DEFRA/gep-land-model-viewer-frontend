@@ -21,13 +21,14 @@ import { swatchColours, visibleStyleDefinitions } from '../shared/swatch-helpers
 /** @returns {ContentsSwatch} */
 function styleSwatch (layer) {
   const { styleConfig } = getLayerStyle(layer)
-  const definitions = visibleStyleDefinitions(styleConfig)
+  const legend = layer.source?.legend
+  const definitions = legend ?? visibleStyleDefinitions(styleConfig)
 
   if (definitions.length === 1) {
     return { type: 'style', definition: definitions[0] }
   }
 
-  if (styleConfig || !layer.source) {
+  if (styleConfig || !layer.source || legend) {
     return { type: 'colours', colours: swatchColours(definitions) }
   }
 
