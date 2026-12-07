@@ -75,13 +75,15 @@ function withLayerInspection (InteractInit, { enable, disable }) {
 
     useCloseOnEscape(appConfig, appState, isDrawing)
 
+    const shouldEnable = isMapReady && !isDrawing
     useEffect(() => {
-      if (isMapReady && !isDrawing) {
-        enable(props)
-      } else if (pluginState.enabled) {
-        disable(props)
+      if (shouldEnable === pluginState.enabled) {
+        return
       }
-    }, [isMapReady, isDrawing])
+
+      const update = shouldEnable ? enable : disable
+      update(props)
+    }, [shouldEnable, pluginState.enabled])
 
     // Interact calls getDetail for Select, Enter on the viewport, and clicking the crosshair.
     // Route those target activations to the app's hit sources, which also query raster and WMS.
