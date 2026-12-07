@@ -22,6 +22,7 @@ const geoJson = new GeoJSON()
  * @typedef {object} SourceHit One result returned by a hit source.
  * @property {string} label
  * @property {string} [panelTitle]
+ * @property {boolean} [isLandSummary]
  * @property {() => void} [select] Highlight the hit on the map.
  * @property {() => boolean} stillValid Whether the hit is still available.
  * @property {(options: { signal: AbortSignal }) => Promise<unknown>} loadDetails
@@ -58,6 +59,7 @@ const geoJson = new GeoJSON()
  * @property {(action: object) => void} dispatch
  * @property {(action: object) => void} appDispatch
  * @property {(message: string) => void} announce
+ * @property {(loading: boolean) => void} [onSummaryLoading]
  * @property {() => void} hideDrawTarget Hides the map crosshair used to place vertices.
  * @property {{ deleteFeature: (ids: string[]) => void }} drawPlugin Draws the polygon that selects an area
  */
@@ -85,7 +87,7 @@ async function collectHits (sources, coords, signal) {
 
 class Inspection {
   /** @param {InspectionOptions} options */
-  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, hideDrawTarget, drawPlugin }) {
+  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, onSummaryLoading, hideDrawTarget, drawPlugin }) {
     this.map = map
     this.eventBus = eventBus
     this.sources = sources
@@ -93,10 +95,12 @@ class Inspection {
     this.dispatch = dispatch
     this.appDispatch = appDispatch
     this.announce = announce
+    this.onSummaryLoading = onSummaryLoading
     this.hideDrawTarget = hideDrawTarget
     this.drawPlugin = drawPlugin
     /** @type {AbortController | null} */
     this.pending = null
+    this.loadingSummary = false
     /** @type {Array<SourceHit | null>} */
     this.sourceHits = []
     /** @type {Selection | null} */
@@ -126,7 +130,24 @@ class Inspection {
 
   cancelPending () {
     this.pending?.abort()
+    this.endRequest(this.pending)
+  }
+
+  endRequest (controller) {
+    if (this.pending !== controller) {
+      return
+    }
+
     this.pending = null
+    if (this.loadingSummary) {
+      this.loadingSummary = false
+      this.onSummaryLoading?.(false)
+    }
+  }
+
+  startSummaryLoad () {
+    this.loadingSummary = true
+    this.onSummaryLoading?.(true)
   }
 
   beginRequest () {
@@ -161,6 +182,9 @@ class Inspection {
     }
 
     try {
+      if (sourceHit.isLandSummary && hit.details === undefined) {
+        this.startSummaryLoad()
+      }
       const details = hit.details !== undefined
         ? hit.details
         : await sourceHit.loadDetails({ signal: controller.signal }) ?? null
@@ -180,9 +204,7 @@ class Inspection {
       this.dispatch({ type: 'DETAILS_FAILED' })
       this.announce(LOAD_FAILED_MESSAGE)
     } finally {
-      if (this.pending === controller) {
-        this.pending = null
-      }
+      this.endRequest(controller)
     }
   }
 
@@ -217,7 +239,7 @@ class Inspection {
       return
     }
 
-    this.pending = null
+    this.endRequest(controller)
     this.sourceHits = collected.filter(hit => hit.stillValid())
     const hits = this.sourceHits.map(({ label, panelTitle }, id) => ({ id, label, panelTitle }))
 
@@ -278,7 +300,14 @@ class Inspection {
 
     try {
       for (const source of this.sources) {
-        const selected = await source.selection?.selectIn?.(polygon, { signal: controller.signal })
+        if (!source.selection?.selectIn) {
+          continue
+        }
+
+        if (!this.loadingSummary) {
+          this.startSummaryLoad()
+        }
+        const selected = await source.selection.selectIn(polygon, { signal: controller.signal })
         if (controller.signal.aborted) {
           return
         }
@@ -300,9 +329,7 @@ class Inspection {
       this.dispatch({ type: 'DETAILS_FAILED' })
       this.announce(LOAD_FAILED_MESSAGE)
     } finally {
-      if (this.pending === controller) {
-        this.pending = null
-      }
+      this.endRequest(controller)
     }
   }
 
@@ -319,6 +346,7 @@ class Inspection {
     this.announce(selection.label())
 
     try {
+      this.startSummaryLoad()
       const details = await selection.loadDetails({ signal: controller.signal })
       if (controller.signal.aborted) {
         return
@@ -335,9 +363,7 @@ class Inspection {
       this.dispatch({ type: 'DETAILS_FAILED' })
       this.announce(LOAD_FAILED_MESSAGE)
     } finally {
-      if (this.pending === controller) {
-        this.pending = null
-      }
+      this.endRequest(controller)
     }
   }
 

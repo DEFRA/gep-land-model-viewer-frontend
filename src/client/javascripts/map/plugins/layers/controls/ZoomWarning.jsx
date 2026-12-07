@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ZoomIn } from 'lucide-preact'
+import { layerMinZoom } from '../summaries/config.js'
 
 const ZOOM_IN_DURATION = 300
 
@@ -15,22 +16,23 @@ function zoomWarningMessage (belowZoom) {
   return 'Zoom in to see the selected data layers'
 }
 
-function warningEntries (pluginState) {
+function warningEntries (pluginState, featuresMinZoom) {
   const entries = []
 
   for (const layer of pluginState.layers) {
-    if (layer.hidden || !layer.ready || layer.minZoom === undefined) {
+    const minZoom = layerMinZoom(layer, featuresMinZoom)
+    if (layer.hidden || minZoom === undefined) {
       continue
     }
 
-    entries.push({ label: layer.title, minZoom: layer.minZoom })
+    entries.push({ label: layer.title, minZoom })
   }
 
   return entries
 }
 
-export function ZoomWarning ({ mapState, pluginState, mapProvider, services }) {
-  const belowZoom = warningEntries(pluginState).filter(entry => mapState.zoom < entry.minZoom)
+export function ZoomWarning ({ mapState, pluginState, pluginConfig, mapProvider, services }) {
+  const belowZoom = warningEntries(pluginState, pluginConfig?.featuresMinZoom).filter(entry => mapState.zoom < entry.minZoom)
   const zoomMessage = zoomWarningMessage(belowZoom)
 
   useEffect(() => {

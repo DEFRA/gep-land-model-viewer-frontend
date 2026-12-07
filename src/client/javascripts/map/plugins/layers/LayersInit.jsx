@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createGridSummary } from './summaries/grid/index.jsx'
 import { createFeatureSummary } from './summaries/feature/index.jsx'
 import { createLayerHits } from './data-layers/hits.jsx'
@@ -11,7 +11,9 @@ import { useLinkedDataset } from './datasets/use-linked-dataset.js'
 import { loadLayer } from './data-layers/api.js'
 import { loadGridLayer } from './summaries/grid/api.js'
 import { loadFeatureLayer } from './summaries/feature/api.js'
-import { FEATURE_SUMMARY, GRID_SUMMARY } from './summaries/config.js'
+import { FEATURE_SUMMARY, GRID_SUMMARY, SUMMARIES, layerMinZoom } from './summaries/config.js'
+import { SummaryLoadingOverlay } from './summaries/SummaryLoadingOverlay.jsx'
+import { watchSummaryLayerLoading } from './summaries/watch-layer-loading.js'
 
 const ATTRIBUTIONS_SELECTOR = '.im-c-attributions'
 
@@ -21,6 +23,8 @@ const LAYER_LOADERS = {
 }
 
 export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, appState, services }) {
+  const [loadingSummaryDetails, setLoadingSummaryDetails] = useState(false)
+  const [loadingSummaryLayerIds, setLoadingSummaryLayerIds] = useState(new Set())
   useCatalogue(pluginState)
   useLinkedDataset({
     datasetId: pluginConfig.datasetId,
@@ -56,6 +60,7 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       dispatch: pluginState.dispatch,
       appDispatch: appState.dispatch,
       announce: services.announce,
+      onSummaryLoading: setLoadingSummaryDetails,
       hideDrawTarget: () => mapState.crossHair.hide(),
       drawPlugin: services.getPlugin('draw')
     })
@@ -63,6 +68,23 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       map,
       drawnLayers: { [GRID_SUMMARY.id]: grid },
       loadLayer: (id, url, signal) => (LAYER_LOADERS[id] ?? loadLayer)(id, url, signal),
+      watchLayerLoading: (id, layers) => {
+        if (!SUMMARIES.some(summary => summary.id === id)) {
+          return undefined
+        }
+
+        return watchSummaryLayerLoading(layers, (loading) => {
+          setLoadingSummaryLayerIds(previous => {
+            const next = new Set(previous)
+            if (loading) {
+              next.add(id)
+            } else {
+              next.delete(id)
+            }
+            return next
+          })
+        })
+      },
       onLayerLoaded: (id, metadata) => pluginState.dispatch({
         type: 'LAYER_LOADED',
         payload: { id, ...metadata }
@@ -85,6 +107,7 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       features.dispose()
       layerControllerRef.current = null
       inspectionRef.current = null
+      setLoadingSummaryLayerIds(new Set())
     }
   }, [mapState.isMapReady])
 
@@ -119,5 +142,22 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
     }
   }, [mapState.isMapReady, attribution])
 
-  return null
+  const summaryLayer = pluginState.layers.find(layer =>
+    !layer.hidden && SUMMARIES.some(summary => summary.id === layer.id)
+  )
+  const mapContainer = appState.layoutRefs?.appContainerRef.current
+  const minZoom = summaryLayer ? layerMinZoom(summaryLayer, pluginConfig.featuresMinZoom) : undefined
+  const summaryInRange = summaryLayer && (minZoom === undefined || mapState.zoom >= minZoom)
+
+  return mapState.isMapReady && mapContainer && summaryInRange
+    ? (
+      <SummaryLoadingOverlay
+        key={summaryLayer.id}
+        container={mapContainer}
+        announce={services.announce}
+        isLoading={loadingSummaryDetails || !summaryLayer.ready || loadingSummaryLayerIds.has(summaryLayer.id)}
+        showDelayMs={pluginConfig.summaryLoadingDelayMs}
+      />
+      )
+    : null
 }

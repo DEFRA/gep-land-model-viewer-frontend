@@ -98,19 +98,97 @@ function syncStyle (loadedLayer, layerState) {
   loadedLayer.opacity = opacity
 }
 
-export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoaded, onLayerFailed }) {
+function removeMapLayers (map, layers) {
+  for (const layer of layers) {
+    map.removeLayer(layer)
+  }
+}
+
+function addMapLayers (map, mapLayers, hasDrawnLayer, signal) {
+  if (!mapLayers || (!mapLayers.layers.length && !hasDrawnLayer)) {
+    throw new Error('No OpenLayers layers were created')
+  }
+
+  const { layers } = mapLayers
+  if (signal.aborted) {
+    removeMapLayers(map, layers)
+    return false
+  }
+
+  for (const layer of layers) {
+    layer.setVisible(false)
+  }
+
+  for (const layer of layers) {
+    map.addLayer(layer)
+  }
+
+  return true
+}
+
+function createLayerLoader ({ map, drawnLayers, loadLayer, onLayerFailed, watchLayerLoading, loadedLayersById, loadingLayerIds, signal, getLayerState, getZIndex, notifyLoaded }) {
+  return async function ensureLoaded (id, layerUrl) {
+    if (loadedLayersById.has(id) || loadingLayerIds.has(id)) {
+      return
+    }
+
+    loadingLayerIds.add(id)
+
+    try {
+      const layerConfig = await loadLayer(id, layerUrl, signal)
+      if (signal.aborted) {
+        return
+      }
+
+      const style = getLayerStyle({ ...getLayerState(id), source: layerConfig.source })
+      const hasDrawnLayer = Boolean(drawnLayers[id])
+      const mapLayers = await createMapLayers(layerConfig, map, style, hasDrawnLayer)
+      if (!addMapLayers(map, mapLayers, hasDrawnLayer, signal)) {
+        return
+      }
+
+      const { layers } = mapLayers
+      const loadedLayer = {
+        layerConfig,
+        ...mapLayers,
+        stopWatching: watchLayerLoading?.(id, layers),
+        theme: style.theme,
+        overrides: style.overrides,
+        opacity: style.opacity,
+        metadata: metadataFor(layerConfig, layers)
+      }
+      loadedLayersById.set(id, loadedLayer)
+      const layerState = getLayerState(id)
+      syncStyle(loadedLayer, layerState)
+      syncVisibilityAndOrder(layers, layerState, getZIndex(id))
+      notifyLoaded(id, loadedLayer.metadata, layerState)
+    } catch (error) {
+      if (!signal.aborted && getLayerState(id)) {
+        console.error(`Failed to load data layer ${id}`, error)
+        onLayerFailed(id)
+      }
+    } finally {
+      loadingLayerIds.delete(id)
+    }
+  }
+}
+
+/**
+ * @param {object} options
+ * @param {import('ol/Map.js').default} options.map
+ * @param {Record<string, { setVisible: (visible: boolean) => void, setZIndex: (index: number) => void }>} options.drawnLayers
+ * @param {typeof import('./data-layers/api.js').loadLayer} options.loadLayer
+ * @param {(id: string, metadata: object) => void} options.onLayerLoaded
+ * @param {(id: string) => void} options.onLayerFailed
+ * @param {(id: string, layers: import('ol/layer/Layer.js').default[]) => (() => void) | undefined} [options.watchLayerLoading]
+ */
+export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoaded, onLayerFailed, watchLayerLoading }) {
   const loadedLayersById = new Map()
   const loadingLayerIds = new Set()
   let layerStatesById = new Map()
   let zIndexesById = new Map()
   let disposed = false
   const controller = new AbortController()
-
-  function removeMapLayers (layers) {
-    for (const layer of layers) {
-      map.removeLayer(layer)
-    }
-  }
 
   function notifyLoaded (id, metadata, layerState) {
     if (!layerState || layerState.ready) {
@@ -120,68 +198,19 @@ export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoa
     onLayerLoaded(id, metadata)
   }
 
-  function notifyFailed (id, error) {
-    if (disposed || !layerStatesById.has(id)) {
-      return
-    }
-
-    console.error(`Failed to load data layer ${id}`, error)
-    onLayerFailed(id)
-  }
-
-  async function ensureLoaded (id, layerUrl) {
-    if (loadedLayersById.has(id) || loadingLayerIds.has(id)) {
-      return
-    }
-
-    loadingLayerIds.add(id)
-
-    try {
-      const layerConfig = await loadLayer(id, layerUrl, controller.signal)
-      if (disposed) {
-        return
-      }
-
-      const style = getLayerStyle({ ...layerStatesById.get(id), source: layerConfig.source })
-      const hasDrawnLayer = Boolean(drawnLayers[id])
-      const mapLayers = await createMapLayers(layerConfig, map, style, hasDrawnLayer)
-      if (!mapLayers || (!mapLayers.layers.length && !hasDrawnLayer)) {
-        throw new Error('No OpenLayers layers were created')
-      }
-
-      const { layers } = mapLayers
-      if (disposed) {
-        removeMapLayers(layers)
-        return
-      }
-
-      for (const layer of layers) {
-        layer.setVisible(false)
-      }
-
-      for (const layer of layers) {
-        map.addLayer(layer)
-      }
-
-      const loadedLayer = {
-        layerConfig,
-        ...mapLayers,
-        theme: style.theme,
-        overrides: style.overrides,
-        opacity: style.opacity,
-        metadata: metadataFor(layerConfig, layers)
-      }
-      loadedLayersById.set(id, loadedLayer)
-      const layerState = layerStatesById.get(id)
-      syncStyle(loadedLayer, layerState)
-      syncVisibilityAndOrder(layers, layerState, zIndexesById.get(id))
-      notifyLoaded(id, loadedLayer.metadata, layerState)
-    } catch (error) {
-      notifyFailed(id, error)
-    } finally {
-      loadingLayerIds.delete(id)
-    }
-  }
+  const ensureLoaded = createLayerLoader({
+    map,
+    drawnLayers,
+    loadLayer,
+    onLayerFailed,
+    watchLayerLoading,
+    loadedLayersById,
+    loadingLayerIds,
+    signal: controller.signal,
+    getLayerState: id => layerStatesById.get(id),
+    getZIndex: id => zIndexesById.get(id),
+    notifyLoaded
+  })
 
   function syncDrawnLayers () {
     for (const [id, drawn] of Object.entries(drawnLayers)) {
@@ -226,8 +255,9 @@ export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoa
 
     disposed = true
     controller.abort()
-    for (const { layers } of loadedLayersById.values()) {
-      removeMapLayers(layers)
+    for (const { layers, stopWatching } of loadedLayersById.values()) {
+      stopWatching?.()
+      removeMapLayers(map, layers)
     }
     loadedLayersById.clear()
     loadingLayerIds.clear()

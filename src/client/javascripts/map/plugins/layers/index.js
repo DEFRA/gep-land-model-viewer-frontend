@@ -5,6 +5,8 @@ import { manifest } from './manifest.js'
  *   styleNonce?: string
  *   findGeoDataUrl?: string
  *   datasetId?: string | null
+ *   featuresMinZoom?: number
+ *   summaryLoadingDelayMs?: number
  * }} LayersPluginOptions
  */
 

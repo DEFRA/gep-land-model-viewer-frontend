@@ -14,7 +14,7 @@
 {% endblock %}
 
 {% block container %}
-  <main class="app-map-main" id="main-content" data-find-geo-data-url="{{ findGeoDataUrl }}" data-guidance-url="{{ guidanceUrl }}"{% if satisfactionSurveyUrl %} data-satisfaction-survey-url="{{ satisfactionSurveyUrl }}"{% endif %} data-map-center="{{ mapCenter | join(',') }}" data-map-zoom="{{ mapZoom }}"{% if styleNonce %} data-style-nonce="{{ styleNonce }}"{% endif %}>
+  <main class="app-map-main" id="main-content" data-find-geo-data-url="{{ findGeoDataUrl }}" data-guidance-url="{{ guidanceUrl }}"{% if satisfactionSurveyUrl %} data-satisfaction-survey-url="{{ satisfactionSurveyUrl }}"{% endif %} data-map-center="{{ mapCenter | join(',') }}" data-map-zoom="{{ mapZoom }}" data-features-min-zoom="{{ featuresMinZoom }}" data-land-summary-loading-delay-ms="{{ landSummaryLoadingDelayMs }}"{% if styleNonce %} data-style-nonce="{{ styleNonce }}"{% endif %}>
     <div id="land-map" class="app-map app-map--full">
       <noscript>
         <div class="govuk-warning-text">

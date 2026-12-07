@@ -8,7 +8,9 @@ export const mapController = {
       guidanceUrl: config.get('guidanceUrl'),
       satisfactionSurveyUrl: config.get('satisfactionSurveyUrl'),
       mapCenter: [config.get('map.center.easting'), config.get('map.center.northing')],
-      mapZoom: config.get('map.zoom')
+      mapZoom: config.get('map.zoom'),
+      featuresMinZoom: config.get('map.featuresMinZoom'),
+      landSummaryLoadingDelayMs: config.get('map.landSummaryLoadingDelayMs')
     })
   }
 }

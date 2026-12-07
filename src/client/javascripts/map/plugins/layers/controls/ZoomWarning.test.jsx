@@ -14,6 +14,7 @@ function renderWarning (props = {}) {
     <ZoomWarning
       mapState={{ zoom: props.zoom ?? 8 }}
       pluginState={pluginState}
+      pluginConfig={props.pluginConfig}
       mapProvider={mapProvider}
       services={services}
     />
@@ -33,6 +34,18 @@ describe('ZoomWarning', () => {
 
     expect(view.container.querySelector('.app-map__zoom-warning').textContent).toBe('Zoom in to see OS features')
     expect(services.announce).toHaveBeenCalledWith('Zoom in to see OS features')
+  })
+
+  test('offers to zoom in before Features finishes setup', () => {
+    renderWarning({
+      zoom: 9,
+      pluginConfig: { featuresMinZoom: 11 },
+      pluginState: { layers: [{ id: 'features', title: 'Features', ready: false }] }
+    })
+
+    expect(view.getByText('Zoom in to see Features')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Zoom in' }))
+    expect(olView.animate).toHaveBeenCalledWith({ zoom: 11, duration: 300 })
   })
 
   test('warns about a dataset that has a zoom floor', () => {

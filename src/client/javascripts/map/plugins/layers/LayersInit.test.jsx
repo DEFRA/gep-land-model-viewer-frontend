@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
-import { render } from '@testing-library/preact'
+import { act, render } from '@testing-library/preact'
+import VectorSource from 'ol/source/Vector.js'
 import { THEMED_DATASET } from './data-layers/test-helpers/themed-dataset.js'
 
 vi.mock('./summaries/grid/index.jsx', () => ({ createGridSummary: vi.fn() }))
@@ -155,6 +156,7 @@ describe('LayersInit', () => {
       dispatch,
       appDispatch: expect.any(Function),
       announce: services.announce,
+      onSummaryLoading: expect.any(Function),
       hideDrawTarget: expect.any(Function),
       drawPlugin
     })
@@ -167,6 +169,7 @@ describe('LayersInit', () => {
       map: olMap,
       drawnLayers: { grid },
       loadLayer: expect.any(Function),
+      watchLayerLoading: expect.any(Function),
       onLayerLoaded: expect.any(Function),
       onLayerFailed: expect.any(Function)
     })
@@ -222,6 +225,143 @@ describe('LayersInit', () => {
 
     expect(createInspection).not.toHaveBeenCalled()
     expect(createGridSummary).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    { id: 'grid', summaryLoadingDelayMs: undefined, expectedDelayMs: 1000 },
+    { id: 'features', summaryLoadingDelayMs: 1500, expectedDelayMs: 1500 }
+  ])('shows the overlay for $id after $expectedDelayMs ms', ({ id, summaryLoadingDelayMs, expectedDelayMs }) => {
+    vi.useFakeTimers()
+    const container = document.createElement('div')
+    const appState = { layoutRefs: { appContainerRef: { current: container } } }
+    const pluginConfig = { summaryLoadingDelayMs }
+    const pending = { id, ready: false }
+    const renderLayers = layers => view.rerender(<LayersInit {...props({ appState, pluginConfig, pluginState: pluginState({ layers }) })} />)
+
+    try {
+      renderInit({ appState, pluginConfig })
+      renderLayers([pending])
+      act(() => vi.advanceTimersByTime(expectedDelayMs - 1))
+      expect(container.textContent).toBe('')
+
+      renderLayers([{ ...pending, ready: true }])
+      act(() => vi.advanceTimersByTime(150))
+      expect(services.announce).not.toHaveBeenCalled()
+
+      renderLayers([pending])
+      act(() => vi.advanceTimersByTime(expectedDelayMs))
+      expect(container.textContent).toBe('Loading map data')
+      expect(services.announce).toHaveBeenCalledWith('Loading map data')
+
+      renderLayers([{ ...WOODLAND, ready: false }])
+      act(() => vi.advanceTimersByTime(expectedDelayMs))
+      expect(container.textContent).toBe('')
+      expect(services.announce).toHaveBeenCalledTimes(1)
+    } finally {
+      view.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  test('only starts the Features overlay delay after reaching its minimum zoom', () => {
+    vi.useFakeTimers()
+    const container = document.createElement('div')
+    const appState = { layoutRefs: { appContainerRef: { current: container } } }
+    const pluginConfig = { featuresMinZoom: 10 }
+    const pending = { id: 'features', ready: false }
+    const renderOptions = (zoom, layer) => ({ appState, pluginConfig, mapState: { zoom }, pluginState: pluginState({ layers: [layer] }) })
+    const source = new VectorSource()
+    let stopWatching
+
+    try {
+      renderInit(renderOptions(9, pending))
+      act(() => vi.advanceTimersByTime(2000))
+      expect(container.textContent).toBe('')
+      expect(services.announce).not.toHaveBeenCalled()
+
+      const { watchLayerLoading } = createLayerController.mock.calls[0][0]
+      stopWatching = watchLayerLoading('features', [{ getSource: () => source }])
+      const ready = { ...pending, ready: true, minZoom: 10 }
+      view.rerender(<LayersInit {...props(renderOptions(10, ready))} />)
+      act(() => {
+        source.loading = 1
+        source.dispatchEvent('featuresloadstart')
+      })
+      act(() => vi.advanceTimersByTime(999))
+      expect(container.textContent).toBe('')
+      act(() => vi.advanceTimersByTime(1))
+      expect(container.textContent).toBe('Loading map data')
+      expect(services.announce).toHaveBeenCalledTimes(1)
+
+      view.rerender(<LayersInit {...props(renderOptions(9, ready))} />)
+      expect(container.textContent).toBe('')
+    } finally {
+      stopWatching?.()
+      view.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  test('keeps one loading overlay across setup and successive requests for map features', () => {
+    vi.useFakeTimers()
+    const container = document.createElement('div')
+    const appState = { layoutRefs: { appContainerRef: { current: container } } }
+    const source = new VectorSource()
+    const layers = [{ getSource: () => source }]
+    let stopWatching
+
+    try {
+      const renderOptions = ready => ({ appState, pluginState: pluginState({ layers: [{ id: 'features', ready }] }) })
+      renderInit(renderOptions(false))
+      const { watchLayerLoading } = createLayerController.mock.calls[0][0]
+      expect(watchLayerLoading('woodland', layers)).toBeUndefined()
+      stopWatching = watchLayerLoading('features', layers)
+
+      act(() => vi.advanceTimersByTime(950))
+      expect(container.textContent).toBe('')
+      view.rerender(<LayersInit {...props(renderOptions(true))} />)
+      act(() => vi.advanceTimersByTime(75))
+      expect(container.textContent).toBe('')
+
+      act(() => {
+        source.loading = 2
+        source.dispatchEvent('featuresloadstart')
+      })
+      act(() => vi.advanceTimersByTime(1))
+      expect(container.textContent).toBe('Loading map data')
+
+      act(() => {
+        source.loading = 1
+        source.dispatchEvent('featuresloadend')
+      })
+      expect(container.textContent).toBe('Loading map data')
+
+      act(() => {
+        source.loading = 0
+        source.dispatchEvent('featuresloaderror')
+      })
+      act(() => vi.advanceTimersByTime(75))
+      expect(container.textContent).toBe('Loading map data')
+
+      act(() => {
+        source.loading = 1
+        source.dispatchEvent('featuresloadstart')
+      })
+      act(() => vi.advanceTimersByTime(1000))
+      expect(container.textContent).toBe('Loading map data')
+      expect(services.announce).toHaveBeenCalledTimes(1)
+
+      act(() => {
+        source.loading = 0
+        source.dispatchEvent('featuresloadend')
+      })
+      act(() => vi.advanceTimersByTime(150))
+      expect(container.textContent).toBe('')
+    } finally {
+      stopWatching?.()
+      view.unmount()
+      vi.useRealTimers()
+    }
   })
 
   test('writes the derived attribution', () => {

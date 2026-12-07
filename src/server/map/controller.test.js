@@ -29,6 +29,8 @@ describe('#mapController', () => {
     expect(result).toEqual(expect.stringContaining(`data-guidance-url="${config.get('guidanceUrl')}"`))
     expect(result).toEqual(expect.stringContaining(`data-map-center="${config.get('map.center.easting')},${config.get('map.center.northing')}"`))
     expect(result).toEqual(expect.stringContaining(`data-map-zoom="${config.get('map.zoom')}"`))
+    expect(result).toEqual(expect.stringContaining(`data-features-min-zoom="${config.get('map.featuresMinZoom')}"`))
+    expect(result).toEqual(expect.stringContaining(`data-land-summary-loading-delay-ms="${config.get('map.landSummaryLoadingDelayMs')}"`))
     expect(result).not.toEqual(expect.stringContaining('data-satisfaction-survey-url'))
   })
 

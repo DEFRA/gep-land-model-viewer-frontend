@@ -26,3 +26,15 @@ export const SUMMARIES = [
   GRID_SUMMARY,
   FEATURE_SUMMARY
 ]
+
+/**
+ * @param {import('../reducer.js').LayerState} layer
+ * @param {number} [featuresMinZoom] The configured Features zoom floor, available before setup finishes
+ */
+export function layerMinZoom (layer, featuresMinZoom) {
+  if (layer.ready) {
+    return layer.minZoom
+  }
+
+  return layer.id === FEATURE_SUMMARY.id ? featuresMinZoom : undefined
+}

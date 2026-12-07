@@ -122,6 +122,7 @@ Copy [`.env.example`](./.env.example) to `.env` and set `OS_API_KEY`.
 | `MAP_CENTER_EASTING`  | No       | Initial map centre easting (EPSG:27700). Defaults to `436374` (centre of England), or `465000` (sample area) in development.                    |
 | `MAP_CENTER_NORTHING` | No       | Initial map centre northing (EPSG:27700). Defaults to `296143`, or `475000` in development.                                                     |
 | `MAP_ZOOM`            | No       | Initial whole zoom level on the OS tile grid (0-13). Defaults to `2`, or `7` in development.                                                    |
+| `LAND_SUMMARY_LOADING_DELAY_MS` | No | Delay before showing the Land Summary loading overlay, in whole milliseconds. Defaults to `1000`. Use `0` to skip the delay. |
 
 ### Development
 
