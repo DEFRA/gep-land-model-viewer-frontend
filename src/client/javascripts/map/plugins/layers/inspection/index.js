@@ -1,6 +1,6 @@
 import { EVENTS } from '@defra/interactive-map'
 import GeoJSON from 'ol/format/GeoJSON.js'
-import { INFO_PANEL_ID } from '../constants.js'
+import { INFO_PANEL_ID, SELECT_MAP_TARGET } from '../constants.js'
 
 // The draw plugin has no cancel method
 const DRAW_CANCEL_SELECTOR = '.im-c-map-button--draw-cancel'
@@ -104,6 +104,7 @@ class Inspection {
     this.panelOpen = false
     this.drawing = false
     this.handleMapClick = this.handleMapClick.bind(this)
+    this.inspectAt = this.inspectAt.bind(this)
     this.handleKeyDown = this.handleKeyDown.bind(this)
     this.onPanelClosed = this.onPanelClosed.bind(this)
     this.onDrawStarted = this.onDrawStarted.bind(this)
@@ -113,6 +114,7 @@ class Inspection {
     map.on('singleclick', this.handleMapClick)
     document.addEventListener('keydown', this.handleKeyDown)
     eventBus.on(EVENTS.APP_PANEL_CLOSED, this.onPanelClosed)
+    eventBus.on(SELECT_MAP_TARGET, this.inspectAt)
     eventBus.on('draw:started', this.onDrawStarted)
     eventBus.on('draw:created', this.onDrawCreated)
     eventBus.on('draw:cancelled', this.onDrawCancelled)
@@ -185,12 +187,22 @@ class Inspection {
   }
 
   async handleMapClick ({ coordinate, originalEvent }) {
-    if (this.drawing) {
+    if (originalEvent?.shiftKey) {
+      if (!this.drawing) {
+        await this.toggleSelectionAt(coordinate)
+      }
       return
     }
 
-    if (originalEvent?.shiftKey) {
-      await this.toggleSelectionAt(coordinate)
+    await this.inspectAt(coordinate)
+  }
+
+  /**
+   * @param {number[]} coordinate
+   * @param {HTMLElement} [triggeringElement]
+   */
+  async inspectAt (coordinate, triggeringElement) {
+    if (this.drawing) {
       return
     }
 
@@ -215,7 +227,7 @@ class Inspection {
       return
     }
 
-    this.openPanel()
+    this.openPanel(triggeringElement)
 
     if (hits.length === 1) {
       await this.selectHit(hits[0], { hits, announceLoading: false })
@@ -329,9 +341,17 @@ class Inspection {
     }
   }
 
-  openPanel () {
+  /** @param {HTMLElement} [triggeringElement] */
+  openPanel (triggeringElement) {
     this.panelOpen = true
-    this.appDispatch({ type: 'OPEN_PANEL', payload: { panelId: INFO_PANEL_ID, focusOnOpen: false } })
+    this.appDispatch({
+      type: 'OPEN_PANEL',
+      payload: {
+        panelId: INFO_PANEL_ID,
+        focusOnOpen: Boolean(triggeringElement),
+        ...(triggeringElement && { props: { triggeringElement } })
+      }
+    })
   }
 
   endSelection () {
@@ -481,6 +501,7 @@ class Inspection {
     this.map.un('singleclick', this.handleMapClick)
     document.removeEventListener('keydown', this.handleKeyDown)
     this.eventBus.off(EVENTS.APP_PANEL_CLOSED, this.onPanelClosed)
+    this.eventBus.off(SELECT_MAP_TARGET, this.inspectAt)
     this.eventBus.off('draw:started', this.onDrawStarted)
     this.eventBus.off('draw:created', this.onDrawCreated)
     this.eventBus.off('draw:cancelled', this.onDrawCancelled)

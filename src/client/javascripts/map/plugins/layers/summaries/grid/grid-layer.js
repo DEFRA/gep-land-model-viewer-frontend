@@ -3,8 +3,10 @@ import { buffer, containsExtent } from 'ol/extent.js'
 import Feature from 'ol/Feature.js'
 import LineString from 'ol/geom/LineString.js'
 import { fromExtent } from 'ol/geom/Polygon.js'
+import VectorLayer from 'ol/layer/Vector.js'
 import VectorSource from 'ol/source/Vector.js'
 import WebGLVectorLayer from 'ol/layer/WebGLVector.js'
+import { supportsWebGL } from '../../../../webgl.js'
 import { snapDown, snapUp } from './cell-at-point.js'
 import { cellSizeAtZoom } from './resolution.js'
 import { DEFRA_GREEN, DEFRA_GREEN_DARK, withAlpha } from '../../../../config/colours.js'
@@ -68,6 +70,7 @@ export function createGridLayer (eventBus, map) {
       }
 
       enabled = next
+      gridLayer.setVisible(next)
       selectedLayer.setVisible(next)
       if (!next) {
         grid.clear()
@@ -91,13 +94,15 @@ export function createGridLayer (eventBus, map) {
 function addGridLayers (map) {
   const gridSource = new VectorSource()
   const selectedSource = new VectorSource()
+  const Layer = supportsWebGL() ? WebGLVectorLayer : VectorLayer
 
-  const gridLayer = new WebGLVectorLayer({
+  const gridLayer = new Layer({
     source: gridSource,
-    style: GRID_LINE_STYLE
+    style: GRID_LINE_STYLE,
+    visible: false
   })
 
-  const selectedLayer = new WebGLVectorLayer({
+  const selectedLayer = new Layer({
     source: selectedSource,
     style: HIGHLIGHT_STYLE,
     visible: false,

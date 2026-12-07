@@ -66,8 +66,8 @@ export default {
     static: false,
     devMiddleware: {
       index: false,
-      // Hapi reads the asset manifest from disk when rendering templates.
-      writeToDisk: (filePath) => filePath.endsWith('assets-manifest.json')
+      // Hapi needs the manifest and bundles on disk when accessed directly.
+      writeToDisk: true
     },
     proxy: [
       {

@@ -7,11 +7,13 @@ import sssiStyle from './data-layers/test-helpers/sssi.json'
 vi.mock('./data-layers/layers/cog.js', () => ({ createCogLayer: vi.fn() }))
 vi.mock('./data-layers/layers/fgb.js', () => ({ createFlatGeobufLayer: vi.fn() }))
 vi.mock('./data-layers/layers/wms.js', () => ({ createWmsLayer: vi.fn() }))
+vi.mock('../../webgl.js', () => ({ supportsWebGL: vi.fn() }))
 
 const { createFlatGeobufLayer } = await import('./data-layers/layers/fgb.js')
 const { createCogLayer } = await import('./data-layers/layers/cog.js')
 const { createWmsLayer } = await import('./data-layers/layers/wms.js')
 const { createLayerController } = await import('./layer-controller.js')
+const { supportsWebGL } = await import('../../webgl.js')
 
 const WOODLAND = {
   id: 'woodland',
@@ -81,6 +83,7 @@ function harness ({ datasets = [WOODLAND], drawnLayers = {}, ...options } = {}) 
 
 beforeEach(() => {
   vi.clearAllMocks()
+  supportsWebGL.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -279,6 +282,32 @@ describe('layer controller', () => {
 
     expect(cog.setZIndex).toHaveBeenLastCalledWith(SELECTION_Z_INDEX - 1)
     expect(grid.setZIndex).toHaveBeenLastCalledWith(SELECTION_Z_INDEX - 0.5)
+  })
+
+  test('keeps the drawn grid and skips GPU-only data layers when WebGL is unavailable', async () => {
+    supportsWebGL.mockReturnValue(false)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const grid = { setVisible: vi.fn(), setZIndex: vi.fn() }
+    const dataset = { ...PEAT, id: 'grid' }
+    const { controller, map, onLayerLoaded, onLayerFailed } = harness({
+      datasets: [dataset, WOODLAND],
+      drawnLayers: { grid }
+    })
+    controller.sync([
+      { id: 'grid', layerUrl: url('grid'), ready: false },
+      { id: WOODLAND.id, layerUrl: url(WOODLAND.id), ready: false }
+    ])
+
+    await vi.waitFor(() => {
+      expect(onLayerLoaded).toHaveBeenCalledWith('grid', expect.objectContaining({ source: dataset.source }))
+      expect(onLayerFailed).toHaveBeenCalledWith(WOODLAND.id)
+    })
+    expect(map.addLayer).not.toHaveBeenCalled()
+    expect(createCogLayer).not.toHaveBeenCalled()
+    expect(createFlatGeobufLayer).not.toHaveBeenCalled()
+
+    controller.sync([{ id: 'grid', layerUrl: url('grid'), ready: true }])
+    expect(grid.setVisible).toHaveBeenLastCalledWith(true)
   })
 
   test('hides removed layers and reuses them when the dataset is added again', async () => {

@@ -5,6 +5,7 @@ import mapStylesPlugin from '@defra/interactive-map/plugins/map-styles'
 import searchPlugin from '@defra/interactive-map/plugins/search'
 import scaleBarPlugin from '@defra/interactive-map/plugins/scale-bar'
 import createDrawPlugin from '@defra/interactive-map/plugins/draw'
+import createLayerInteractPlugin from './plugins/interact.jsx'
 import { mapStyles } from './config/map-styles.js'
 import { DEFRA_GREEN, DEFRA_GREEN_DARK, withAlpha } from './config/colours.js'
 import createLayersPlugin from './plugins/layers/index.js'
@@ -29,8 +30,8 @@ const map = new InteractiveMap(MAP_ID, {
   minZoom: MIN_ZOOM,
   maxZoom: MAX_ZOOM,
   containerHeight: '100%',
-  enableZoomControls: true,
-  enableMapControls: false,
+  enableMapControls: true,
+  mapControlsHintText: 'A "Map controls" button opens controls for moving the map and selecting features.',
   plugins: [
     searchPlugin({
       osNamesURL: '/os/names/find?query={query}',
@@ -71,6 +72,7 @@ const map = new InteractiveMap(MAP_ID, {
       }
     }),
     createLayersPlugin({ styleNonce, findGeoDataUrl, datasetId }),
+    createLayerInteractPlugin(),
     createDrawPlugin({
       editStroke: DEFRA_GREEN_DARK,
       editFill: withAlpha(DEFRA_GREEN, 0.1)
