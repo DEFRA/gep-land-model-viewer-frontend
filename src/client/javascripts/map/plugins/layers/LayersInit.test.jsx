@@ -144,7 +144,8 @@ describe('LayersInit', () => {
   })
 
   test('composes the fixed inspection sources directly', () => {
-    renderInit()
+    const crossHair = { hide: vi.fn() }
+    renderInit({ mapState: { crossHair } })
 
     expect(createInspection).toHaveBeenCalledWith({
       map: olMap,
@@ -154,8 +155,11 @@ describe('LayersInit', () => {
       dispatch,
       appDispatch: expect.any(Function),
       announce: services.announce,
+      hideDrawTarget: expect.any(Function),
       drawPlugin
     })
+    createInspection.mock.calls[0][0].hideDrawTarget()
+    expect(crossHair.hide).toHaveBeenCalledOnce()
     expect(createGridSummary).toHaveBeenCalledWith(services.eventBus, olMap, expect.any(Function))
     expect(createFeatureSummary).toHaveBeenCalledWith(olMap, expect.any(Function))
     expect(createLayerHits).toHaveBeenCalledWith(olMap, expect.any(Function))

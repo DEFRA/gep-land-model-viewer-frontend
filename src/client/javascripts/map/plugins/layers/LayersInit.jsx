@@ -56,6 +56,7 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       dispatch: pluginState.dispatch,
       appDispatch: appState.dispatch,
       announce: services.announce,
+      hideDrawTarget: () => mapState.crossHair.hide(),
       drawPlugin: services.getPlugin('draw')
     })
     const layerController = createLayerController({

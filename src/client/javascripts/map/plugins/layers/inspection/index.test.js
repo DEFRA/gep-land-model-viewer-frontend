@@ -61,6 +61,7 @@ function makeHarness (sources = []) {
   const eventBus = createEventBusHarness()
   const appDispatch = vi.fn()
   const announce = vi.fn()
+  const hideDrawTarget = vi.fn()
   const drawPlugin = { deleteFeature: vi.fn() }
   const pluginDispatch = vi.fn((action) => {
     state = actions[action.type]?.(state, action.payload) ?? state
@@ -73,6 +74,7 @@ function makeHarness (sources = []) {
     dispatch: pluginDispatch,
     appDispatch,
     announce,
+    hideDrawTarget,
     drawPlugin
   })
 
@@ -81,6 +83,7 @@ function makeHarness (sources = []) {
     eventBus,
     appDispatch,
     announce,
+    hideDrawTarget,
     drawPlugin,
     pluginDispatch,
     inspection,
@@ -651,6 +654,17 @@ describe('Polygon selection', () => {
     expect(datasets.clearSelection).toHaveBeenCalled()
     expect(harness.state.inspection.selection).toEqual({ title: 'Grid squares', details: { count: 2 } })
     expect(harness.announce).toHaveBeenLastCalledWith('2 grid squares selected, details loaded')
+  })
+
+  test('hides the crosshair as soon as the polygon is finished', async () => {
+    const lookup = Promise.withResolvers()
+    source.selection.selectIn.mockReturnValue(lookup.promise)
+
+    const selecting = drawPolygon()
+
+    expect(harness.hideDrawTarget).toHaveBeenCalledOnce()
+    lookup.resolve(true)
+    await selecting
   })
 
   test('removes the draw plugin\'s shape, which the source outlines instead', async () => {
