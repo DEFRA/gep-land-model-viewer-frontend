@@ -228,7 +228,7 @@ describe('LayersInit', () => {
   })
 
   test.each([
-    { id: 'grid', summaryLoadingDelayMs: undefined, expectedDelayMs: 1000 },
+    { id: 'grid', summaryLoadingDelayMs: undefined, expectedDelayMs: 2000 },
     { id: 'features', summaryLoadingDelayMs: 1500, expectedDelayMs: 1500 }
   ])('shows the overlay for $id after $expectedDelayMs ms', ({ id, summaryLoadingDelayMs, expectedDelayMs }) => {
     vi.useFakeTimers()
@@ -287,7 +287,7 @@ describe('LayersInit', () => {
         source.loading = 1
         source.dispatchEvent('featuresloadstart')
       })
-      act(() => vi.advanceTimersByTime(999))
+      act(() => vi.advanceTimersByTime(1999))
       expect(container.textContent).toBe('')
       act(() => vi.advanceTimersByTime(1))
       expect(container.textContent).toBe('Loading map data')
@@ -317,7 +317,7 @@ describe('LayersInit', () => {
       expect(watchLayerLoading('woodland', layers)).toBeUndefined()
       stopWatching = watchLayerLoading('features', layers)
 
-      act(() => vi.advanceTimersByTime(950))
+      act(() => vi.advanceTimersByTime(1950))
       expect(container.textContent).toBe('')
       view.rerender(<LayersInit {...props(renderOptions(true))} />)
       act(() => vi.advanceTimersByTime(75))
@@ -347,7 +347,7 @@ describe('LayersInit', () => {
         source.loading = 1
         source.dispatchEvent('featuresloadstart')
       })
-      act(() => vi.advanceTimersByTime(1000))
+      act(() => vi.advanceTimersByTime(2000))
       expect(container.textContent).toBe('Loading map data')
       expect(services.announce).toHaveBeenCalledTimes(1)
 

@@ -23,7 +23,7 @@ describe('config in production mode', () => {
     expect(config.get('log.redact')).toContain('req.headers.authorization')
     expect(config.get('map.center')).toEqual({ easting: 436374, northing: 296143 })
     expect(config.get('map.zoom')).toBe(2)
-    expect(config.get('map.landSummaryLoadingDelayMs')).toBe(1000)
+    expect(config.get('map.landSummaryLoadingDelayMs')).toBe(2000)
   })
 
   test('reads the Land Summary overlay delay from the environment', async () => {

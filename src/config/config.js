@@ -435,7 +435,7 @@ export const config = convict({
     landSummaryLoadingDelayMs: {
       doc: 'Delay in milliseconds before showing the Land Summary loading overlay',
       format: 'nat',
-      default: 1000,
+      default: 2000,
       env: 'LAND_SUMMARY_LOADING_DELAY_MS'
     },
     featuresMinZoom: {
