@@ -11,11 +11,19 @@ export const VERSION_ID_SCHEMA = Validate.string().max(1024, 'utf8')
 
 const FILE_VERSION_SCHEMA = VERSION_ID_SCHEMA.allow(null)
 
+const SERVICE_SCHEMA = Validate.object({
+  type: Validate.string().valid('wms').required(),
+  url: Validate.string().custom((value, helpers) => URL.canParse(value) ? value : helpers.error('any.invalid')).required(),
+  layer: Validate.string().required()
+})
+
 const MANIFEST_SCHEMA = Validate.object({
   generatedAt: Validate.string().required(),
-  files: Validate.object({ 'style.json': FILE_VERSION_SCHEMA.required() })
+  files: Validate.object()
     .pattern(Validate.string(), FILE_VERSION_SCHEMA)
-    .required(),
+    .default({})
+    .when('service', { not: Validate.exist(), then: Validate.object({ 'style.json': FILE_VERSION_SCHEMA.required() }).required() }),
+  service: SERVICE_SCHEMA,
   dataSources: Validate.object().pattern(Validate.string(), Validate.object({ name: Validate.string(), date: Validate.string().allow(null) }).unknown())
 }).unknown()
 
@@ -32,6 +40,7 @@ export class BrokenReleaseError extends Error {
  * @property {string} generatedAt When the pipeline published the release
  * @property {Record<string, string | null>} files S3 version ID of each file, null when unversioned
  * @property {Record<string, { name?: string, date?: string | null }>} [dataSources] Data source of each theme, when the manifest has them
+ * @property {{ type: 'wms', url: string, layer: string }} [service] Web service configuration, in place of data files
  */
 
 /** @type {S3Client} */
@@ -125,7 +134,7 @@ export async function getManifest (prefix) {
     throw new BrokenReleaseError(`${prefix}/manifest.json is invalid: ${validationError.message}`)
   }
 
-  return { manifestVersion: manifest.versionId ?? null, generatedAt: value.generatedAt, files: value.files, dataSources: value.dataSources }
+  return { manifestVersion: manifest.versionId ?? null, generatedAt: value.generatedAt, files: value.files, dataSources: value.dataSources, service: value.service }
 }
 
 /**

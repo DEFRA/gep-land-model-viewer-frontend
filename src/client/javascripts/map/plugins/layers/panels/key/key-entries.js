@@ -47,6 +47,8 @@ export function getKeyEntries (pluginState) {
       if (styles.length) {
         entries.push({ type: 'style', id: layer.id, label: layer.title, styles })
       }
+    } else if (layer.source.legend) {
+      entries.push({ type: 'style', id: layer.id, label: layer.title, styles: layer.source.legend })
     } else {
       const entry = wmsEntry(layer)
       if (entry) {

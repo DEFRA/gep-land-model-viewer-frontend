@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-12-04T00:00:00.000Z",
+  "service": {
+    "type": "wms",
+    "url": "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wms",
+    "layer": "Lidar_Composite_Elevation_DTM_1m"
+  }
+}

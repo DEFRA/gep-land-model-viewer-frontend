@@ -1,11 +1,27 @@
 import ImageLayer from 'ol/layer/Image.js'
 import ImageWMS from 'ol/source/ImageWMS.js'
+import { colourForHex } from '../../../../config/colours.js'
 import { EPSG_27700 } from '../../constants.js'
+import { hasVisibleFill } from '../style-config.js'
 
 const capabilitiesCache = new Map()
 
 export function resetCapabilitiesCache () {
   capabilitiesCache.clear()
+}
+
+/**
+ * @param {string} wmsUrl
+ * @param {Record<string, string>} params
+ * @returns {string}
+ */
+export function wmsRequestUrl (wmsUrl, params) {
+  const url = new URL(wmsUrl)
+  for (const [name, value] of Object.entries({ SERVICE: 'WMS', VERSION: '1.3.0', ...params })) {
+    url.searchParams.set(name, value)
+  }
+
+  return url.href
 }
 
 export async function fetchWmsLayerNames (wmsUrl) {
@@ -14,7 +30,7 @@ export async function fetchWmsLayerNames (wmsUrl) {
   }
 
   try {
-    const res = await fetch(`${wmsUrl}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities`)
+    const res = await fetch(wmsRequestUrl(wmsUrl, { REQUEST: 'GetCapabilities' }))
     if (!res.ok) {
       return []
     }
@@ -31,6 +47,38 @@ export async function fetchWmsLayerNames (wmsUrl) {
     return names
   } catch {
     return []
+  }
+}
+
+function colourMapLegend (legend) {
+  return legend.Legend
+    .flatMap(layer => layer.rules)
+    .flatMap(rule => rule.symbolizers)
+    .flatMap(symbolizer => symbolizer.Raster?.colormap?.entries ?? [])
+    .map(entry => ({ label: entry.label ?? entry.quantity, fill: [...colourForHex(entry.color), Number.parseFloat(entry.opacity ?? '1')] }))
+    .filter(hasVisibleFill)
+}
+
+/**
+ * Reads the colour map legend of a raster WMS layer from GeoServer's JSON legend.
+ *
+ * @param {string} wmsUrl
+ * @param {string} layerName
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ label: string, fill: number[] }[] | null>} null when the layer has no colour map or the legend cannot be read
+ */
+export async function fetchWmsLegend (wmsUrl, layerName, signal) {
+  try {
+    const res = await fetch(wmsRequestUrl(wmsUrl, { REQUEST: 'GetLegendGraphic', LAYER: layerName, FORMAT: 'application/json' }), { signal })
+    const legend = res.ok ? colourMapLegend(await res.json()) : []
+
+    return legend.length ? legend : null
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error
+    }
+
+    return null
   }
 }
 
@@ -65,6 +113,7 @@ export async function createWmsLayer (layerConfig, layerId, { opacity }) {
       url: layerConfig.source.url,
       params,
       attributions: layerConfig.source.attribution,
+      serverType: 'geoserver',
       ratio: 1.5,
       crossOrigin: 'anonymous'
     }),

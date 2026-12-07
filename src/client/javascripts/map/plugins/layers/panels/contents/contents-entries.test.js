@@ -50,6 +50,15 @@ describe('Contents entries', () => {
     })
   })
 
+  test('shows the colours of a WMS service legend', () => {
+    const legend = [{ label: 'Below 0 metres', fill: [0, 77, 168, 1] }, { label: '0 to 5 metres', fill: [255, 255, 190, 1] }]
+    const [entry] = getContentsEntries(createPluginState({
+      layers: [{ id: 'flood', ready: true, source: { type: 'wms', legend } }]
+    }))
+
+    expect(entry.swatch).toEqual({ type: 'colours', colours: [[0, 77, 168, 1], [255, 255, 190, 1]] })
+  })
+
   test('keeps fill and stroke together for a single-style dataset', () => {
     const style = {
       fill: [10, 20, 30, 1],
