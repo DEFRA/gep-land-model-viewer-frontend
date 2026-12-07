@@ -104,6 +104,28 @@ function removeMapLayers (map, layers) {
   }
 }
 
+function addMapLayers (map, mapLayers, hasDrawnLayer, signal) {
+  if (!mapLayers || (!mapLayers.layers.length && !hasDrawnLayer)) {
+    throw new Error('No OpenLayers layers were created')
+  }
+
+  const { layers } = mapLayers
+  if (signal.aborted) {
+    removeMapLayers(map, layers)
+    return false
+  }
+
+  for (const layer of layers) {
+    layer.setVisible(false)
+  }
+
+  for (const layer of layers) {
+    map.addLayer(layer)
+  }
+
+  return true
+}
+
 function createLayerLoader ({ map, drawnLayers, loadLayer, onLayerFailed, watchLayerLoading, loadedLayersById, loadingLayerIds, signal, getLayerState, getZIndex, notifyLoaded }) {
   return async function ensureLoaded (id, layerUrl) {
     if (loadedLayersById.has(id) || loadingLayerIds.has(id)) {
@@ -121,24 +143,11 @@ function createLayerLoader ({ map, drawnLayers, loadLayer, onLayerFailed, watchL
       const style = getLayerStyle({ ...getLayerState(id), source: layerConfig.source })
       const hasDrawnLayer = Boolean(drawnLayers[id])
       const mapLayers = await createMapLayers(layerConfig, map, style, hasDrawnLayer)
-      if (!mapLayers || (!mapLayers.layers.length && !hasDrawnLayer)) {
-        throw new Error('No OpenLayers layers were created')
-      }
-
-      const { layers } = mapLayers
-      if (signal.aborted) {
-        removeMapLayers(map, layers)
+      if (!addMapLayers(map, mapLayers, hasDrawnLayer, signal)) {
         return
       }
 
-      for (const layer of layers) {
-        layer.setVisible(false)
-      }
-
-      for (const layer of layers) {
-        map.addLayer(layer)
-      }
-
+      const { layers } = mapLayers
       const loadedLayer = {
         layerConfig,
         ...mapLayers,
