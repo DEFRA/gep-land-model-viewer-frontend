@@ -180,6 +180,7 @@ export function createFeatureSummary (map, getLayers) {
 
       return [{
         label: OS_FEATURE,
+        isLandSummary: true,
         stillValid: isVisible,
         // the feature becomes the selection, so Shift + click carries on from it
         select: () => setSelected([feature]),

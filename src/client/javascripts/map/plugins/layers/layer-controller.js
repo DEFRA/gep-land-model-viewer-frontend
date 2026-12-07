@@ -98,7 +98,16 @@ function syncStyle (loadedLayer, layerState) {
   loadedLayer.opacity = opacity
 }
 
-export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoaded, onLayerFailed }) {
+/**
+ * @param {object} options
+ * @param {import('ol/Map.js').default} options.map
+ * @param {Record<string, { setVisible: (visible: boolean) => void, setZIndex: (index: number) => void }>} options.drawnLayers
+ * @param {typeof import('./data-layers/api.js').loadLayer} options.loadLayer
+ * @param {(id: string, metadata: object) => void} options.onLayerLoaded
+ * @param {(id: string) => void} options.onLayerFailed
+ * @param {(id: string, layers: import('ol/layer/Layer.js').default[]) => (() => void) | undefined} [options.watchLayerLoading]
+ */
+export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoaded, onLayerFailed, watchLayerLoading }) {
   const loadedLayersById = new Map()
   const loadingLayerIds = new Set()
   let layerStatesById = new Map()
@@ -166,6 +175,7 @@ export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoa
       const loadedLayer = {
         layerConfig,
         ...mapLayers,
+        stopWatching: watchLayerLoading?.(id, layers),
         theme: style.theme,
         overrides: style.overrides,
         opacity: style.opacity,
@@ -226,7 +236,8 @@ export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoa
 
     disposed = true
     controller.abort()
-    for (const { layers } of loadedLayersById.values()) {
+    for (const { layers, stopWatching } of loadedLayersById.values()) {
+      stopWatching?.()
       removeMapLayers(layers)
     }
     loadedLayersById.clear()

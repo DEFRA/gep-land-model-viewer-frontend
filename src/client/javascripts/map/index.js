@@ -17,7 +17,7 @@ const MIN_ZOOM = 0
 const MAX_ZOOM = 13
 const UK_EXTENT = [-100000, 0, 800000, 1250000]
 const mapElement = document.getElementById(MAP_ID)
-const { styleNonce, findGeoDataUrl, guidanceUrl, satisfactionSurveyUrl, mapCenter, mapZoom } = mapElement?.closest('main')?.dataset ?? {}
+const { styleNonce, findGeoDataUrl, guidanceUrl, satisfactionSurveyUrl, mapCenter, mapZoom, featuresMinZoom, landSummaryLoadingDelayMs } = mapElement?.closest('main')?.dataset ?? {}
 const datasetId = new URLSearchParams(window.location.search).get('dataset')
 
 const map = new InteractiveMap(MAP_ID, {
@@ -71,7 +71,13 @@ const map = new InteractiveMap(MAP_ID, {
         }]
       }
     }),
-    createLayersPlugin({ styleNonce, findGeoDataUrl, datasetId }),
+    createLayersPlugin({
+      styleNonce,
+      findGeoDataUrl,
+      datasetId,
+      featuresMinZoom: featuresMinZoom ? Number(featuresMinZoom) : undefined,
+      summaryLoadingDelayMs: landSummaryLoadingDelayMs ? Number(landSummaryLoadingDelayMs) : undefined
+    }),
     createLayerInteractPlugin(),
     createDrawPlugin({
       editStroke: DEFRA_GREEN_DARK,

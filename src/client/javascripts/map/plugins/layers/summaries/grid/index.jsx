@@ -193,6 +193,7 @@ export function createGridSummary (eventBus, map, getLayers) {
 
       return [{
         label: 'Grid square',
+        isLandSummary: true,
         stillValid: () => visible,
         // the square becomes the selection, so Shift + click carries on from it
         select: () => setSelected([cell]),

@@ -432,6 +432,12 @@ export const config = convict({
       default: isDevelopment ? 7 : 2,
       env: 'MAP_ZOOM'
     },
+    landSummaryLoadingDelayMs: {
+      doc: 'Delay in milliseconds before showing the Land Summary loading overlay',
+      format: 'nat',
+      default: 1000,
+      env: 'LAND_SUMMARY_LOADING_DELAY_MS'
+    },
     featuresMinZoom: {
       doc: 'First map zoom level that shows the OS features layer',
       format: 'nat',

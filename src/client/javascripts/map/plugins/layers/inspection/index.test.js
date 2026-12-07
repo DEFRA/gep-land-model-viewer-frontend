@@ -62,6 +62,7 @@ function makeHarness (sources = []) {
   const eventBus = createEventBusHarness()
   const appDispatch = vi.fn()
   const announce = vi.fn()
+  const onSummaryLoading = vi.fn()
   const hideDrawTarget = vi.fn()
   const drawPlugin = { deleteFeature: vi.fn() }
   const pluginDispatch = vi.fn((action) => {
@@ -75,6 +76,7 @@ function makeHarness (sources = []) {
     dispatch: pluginDispatch,
     appDispatch,
     announce,
+    onSummaryLoading,
     hideDrawTarget,
     drawPlugin
   })
@@ -84,6 +86,7 @@ function makeHarness (sources = []) {
     eventBus,
     appDispatch,
     announce,
+    onSummaryLoading,
     hideDrawTarget,
     drawPlugin,
     pluginDispatch,
@@ -114,6 +117,34 @@ function inspectAt (coordinate = [1, 2]) {
 }
 
 describe('#createInspection', () => {
+  test('tracks summary details until the request resolves', async () => {
+    const details = Promise.withResolvers()
+    const summary = hit('Grid square', { isLandSummary: true, loadDetails: () => details.promise })
+    useSources(sourceWith([summary]))
+
+    const pending = inspectAt()
+    await vi.waitFor(() => expect(harness.onSummaryLoading.mock.calls).toEqual([[true]]))
+    details.resolve({})
+    await pending
+
+    expect(harness.onSummaryLoading.mock.calls).toEqual([[true], [false]])
+  })
+
+  test('cancels the summary overlay when a new inspection selects an ordinary dataset', async () => {
+    const details = Promise.withResolvers()
+    const summary = hit('Grid square', { isLandSummary: true, loadDetails: () => details.promise })
+    useSources(sourceWith(coords => coords[0] === 1 ? [summary] : [hit('Woodland')]))
+
+    const pending = inspectAt()
+    await vi.waitFor(() => expect(harness.onSummaryLoading).toHaveBeenLastCalledWith(true))
+    await inspectAt([3, 4])
+    expect(harness.onSummaryLoading.mock.calls).toEqual([[true], [false]])
+
+    details.resolve({})
+    await pending
+    expect(harness.onSummaryLoading).toHaveBeenCalledTimes(2)
+  })
+
   test('reconciliation cancels a pending search when the inspectable themes change', async () => {
     const request = Promise.withResolvers()
     const source = sourceWith(() => request.promise)
