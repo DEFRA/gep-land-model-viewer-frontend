@@ -32,5 +32,9 @@ export const SUMMARIES = [
  * @param {number} [featuresMinZoom] The configured Features zoom floor, available before setup finishes
  */
 export function layerMinZoom (layer, featuresMinZoom) {
-  return layer.ready ? layer.minZoom : (layer.id === FEATURE_SUMMARY.id ? featuresMinZoom : undefined)
+  if (layer.ready) {
+    return layer.minZoom
+  }
+
+  return layer.id === FEATURE_SUMMARY.id ? featuresMinZoom : undefined
 }

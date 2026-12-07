@@ -146,7 +146,8 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
     !layer.hidden && SUMMARIES.some(summary => summary.id === layer.id)
   )
   const mapContainer = appState.layoutRefs?.appContainerRef.current
-  const summaryInRange = summaryLayer && !(mapState.zoom < layerMinZoom(summaryLayer, pluginConfig.featuresMinZoom))
+  const minZoom = summaryLayer ? layerMinZoom(summaryLayer, pluginConfig.featuresMinZoom) : undefined
+  const summaryInRange = summaryLayer && (minZoom === undefined || mapState.zoom >= minZoom)
 
   return mapState.isMapReady && mapContainer && summaryInRange
     ? (
