@@ -58,6 +58,7 @@ const geoJson = new GeoJSON()
  * @property {(action: object) => void} dispatch
  * @property {(action: object) => void} appDispatch
  * @property {(message: string) => void} announce
+ * @property {() => void} hideDrawTarget Hides the map crosshair used to place vertices.
  * @property {{ deleteFeature: (ids: string[]) => void }} drawPlugin Draws the polygon that selects an area
  */
 
@@ -84,7 +85,7 @@ async function collectHits (sources, coords, signal) {
 
 class Inspection {
   /** @param {InspectionOptions} options */
-  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, drawPlugin }) {
+  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, hideDrawTarget, drawPlugin }) {
     this.map = map
     this.eventBus = eventBus
     this.sources = sources
@@ -92,6 +93,7 @@ class Inspection {
     this.dispatch = dispatch
     this.appDispatch = appDispatch
     this.announce = announce
+    this.hideDrawTarget = hideDrawTarget
     this.drawPlugin = drawPlugin
     /** @type {AbortController | null} */
     this.pending = null
@@ -250,6 +252,7 @@ class Inspection {
   /** @param {import('geojson').Feature} feature The finished polygon */
   async onDrawCreated (feature) {
     this.drawing = false
+    this.hideDrawTarget()
     // The draw plugin cannot dash a finished shape, so the selecting source outlines it instead
     this.drawPlugin.deleteFeature([String(feature.id)])
 
