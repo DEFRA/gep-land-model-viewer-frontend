@@ -68,19 +68,27 @@ describe('map entry point', () => {
       zoom: 2,
       minZoom: 0,
       maxZoom: 13,
-      enableZoomControls: true,
-      enableMapControls: false
+      enableMapControls: true
     })
     expect(options.plugins.map(plugin => plugin.id)).toEqual([
       'search',
       'mapStyles',
       'gepLayers',
+      'interact',
       'draw',
       'gepNorthIndicator',
       'gepInfoLinks',
       'scaleBar'
     ])
     const layersPlugin = options.plugins.find(plugin => plugin.id === 'gepLayers')
+    const interactPlugin = options.plugins.find(plugin => plugin.id === 'interact')
+    const controls = interactPlugin.manifest.buttons.find(button => button.id === 'mapControls')
+    const area = (await layersPlugin.load()).buttons.find(button => button.id === 'gepSelectArea')
+    expect(controls).toMatchObject({ label: 'Map controls', iconId: 'move' })
+    for (const breakpoint of ['mobile', 'tablet', 'desktop']) {
+      expect(controls[breakpoint].slot).toBe(area[breakpoint].slot)
+      expect(controls[breakpoint].order).toBeGreaterThan(area[breakpoint].order)
+    }
     expect(layersPlugin.styleNonce).toBe('test-style-nonce')
     expect(layersPlugin.infoPanel).toBeUndefined()
     expect(options.plugins.find(plugin => plugin.id === 'gepInfoLinks')).toMatchObject({

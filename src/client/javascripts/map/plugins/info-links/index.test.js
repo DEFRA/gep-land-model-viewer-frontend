@@ -25,4 +25,15 @@ describe('info links plugin', () => {
     expect(panel.desktop.slot).toBe('gep-info-links-button')
     expect(panel.mobile.slot).toBe('drawer')
   })
+
+  test('hides page information only while map controls are expanded', async () => {
+    const { buttons: [button] } = await createPlugin().load()
+    const appState = { expandedButtons: new Set() }
+
+    expect(button.hiddenWhen({ appState })).toBe(false)
+    appState.expandedButtons.add('mapControls')
+    expect(button.hiddenWhen({ appState })).toBe(true)
+    appState.expandedButtons.delete('mapControls')
+    expect(button.hiddenWhen({ appState })).toBe(false)
+  })
 })

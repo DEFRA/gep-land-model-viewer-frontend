@@ -25,6 +25,7 @@ export const manifest = {
     label: PANEL_LABEL,
     panelId: 'gepInfoLinks',
     iconId: 'gepInfo',
+    hiddenWhen: ({ appState }) => appState.expandedButtons.has('mapControls'),
     mobile: buttonSlot,
     tablet: buttonSlot,
     desktop: buttonSlot

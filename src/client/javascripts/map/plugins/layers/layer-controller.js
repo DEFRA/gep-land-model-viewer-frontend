@@ -1,4 +1,5 @@
 import { SELECTION_Z_INDEX, layerIdFor, overviewIdFor } from '../../config/layers.js'
+import { supportsWebGL } from '../../webgl.js'
 import { createCogLayer } from './data-layers/layers/cog.js'
 import { createFlatGeobufLayer } from './data-layers/layers/fgb.js'
 import { createWmsLayer } from './data-layers/layers/wms.js'
@@ -36,10 +37,18 @@ function wmsLayerNames (layerConfig, layers) {
   return names ? names.split(',') : undefined
 }
 
-async function createMapLayers (layerConfig, map, style) {
+async function createMapLayers (layerConfig, map, style, hasDrawnLayer) {
   const layerId = layerIdFor(layerConfig)
+  const { type } = layerConfig.source
+  if ((type === 'cog' || type === 'fgb') && !supportsWebGL()) {
+    if (type === 'cog' && hasDrawnLayer) {
+      // The grid's canvas layer can still draw outlines and select cells using the source metadata.
+      return { layers: [] }
+    }
+    throw new Error('This data layer requires WebGL')
+  }
 
-  switch (layerConfig.source.type) {
+  switch (type) {
     case 'cog':
       return createCogLayer(layerConfig, layerId, style)
     case 'fgb':
@@ -77,11 +86,11 @@ function syncStyle (loadedLayer, layerState) {
   const { theme, overrides, styleConfig, opacity } = getLayerStyle({ ...layerState, source: layerConfig.source })
 
   if (theme && (theme !== loadedLayer.theme || overrides !== loadedLayer.overrides)) {
-    applyStyle(styleConfig)
+    applyStyle?.(styleConfig)
   }
 
   if (opacity !== loadedLayer.opacity) {
-    setOpacity(opacity)
+    setOpacity?.(opacity)
   }
 
   loadedLayer.theme = theme
@@ -134,8 +143,9 @@ export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoa
       }
 
       const style = getLayerStyle({ ...layerStatesById.get(id), source: layerConfig.source })
-      const mapLayers = await createMapLayers(layerConfig, map, style)
-      if (!mapLayers?.layers.length) {
+      const hasDrawnLayer = Boolean(drawnLayers[id])
+      const mapLayers = await createMapLayers(layerConfig, map, style, hasDrawnLayer)
+      if (!mapLayers || (!mapLayers.layers.length && !hasDrawnLayer)) {
         throw new Error('No OpenLayers layers were created')
       }
 

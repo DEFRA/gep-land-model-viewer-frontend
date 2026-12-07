@@ -27,6 +27,8 @@ vi.mock('ol/geom/Polygon.js', () => ({
 vi.mock('ol/source/Vector.js', () => ({
   default: vi.fn().mockImplementation(function () {
     this.features = []
+    this.addEventListener = vi.fn()
+    this.getState = () => 'ready'
     this.clear = vi.fn(() => { this.features = [] })
     this.addFeature = vi.fn((f) => { this.features.push(f) })
     this.addFeatures = vi.fn((fs) => { this.features.push(...fs) })
@@ -42,8 +44,12 @@ vi.mock('ol/layer/WebGLVector.js', () => ({
   })
 }))
 
+vi.mock('../../../../webgl.js', () => ({ supportsWebGL: vi.fn() }))
+
 const { createGridLayer } = await import('./grid-layer.js')
 const { default: WebGLVectorLayer } = await import('ol/layer/WebGLVector.js')
+const { default: VectorLayer } = await import('ol/layer/Vector.js')
+const { supportsWebGL } = await import('../../../../webgl.js')
 
 function createMapHarness () {
   const handlers = {}
@@ -89,6 +95,7 @@ describe('#createGridLayer', () => {
   let olMap
 
   beforeEach(() => {
+    supportsWebGL.mockReturnValue(true)
     vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(cb => { cb(); return 1 })
     interactiveMap = createMapHarness()
     olMap = createOlMapMock()
@@ -104,6 +111,19 @@ describe('#createGridLayer', () => {
 
     expect(olMap.addLayer).toHaveBeenCalledTimes(2)
     expect(WebGLVectorLayer).toHaveBeenCalledTimes(2)
+    expect(WebGLVectorLayer).toHaveBeenCalledWith(expect.objectContaining({ visible: false }))
+  })
+
+  test('uses canvas layers when the browser cannot create a WebGL context', () => {
+    supportsWebGL.mockReturnValue(false)
+    const api = createGridLayer(interactiveMap, olMap)
+
+    expect(WebGLVectorLayer).not.toHaveBeenCalled()
+    expect(olMap._layers.every(layer => layer instanceof VectorLayer && !layer.getVisible())).toBe(true)
+
+    api.setEnabled(true)
+
+    expect(olMap._layers.every(layer => layer.getVisible())).toBe(true)
   })
 
   test('highlights every selected cell', () => {

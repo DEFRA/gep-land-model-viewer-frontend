@@ -49,6 +49,11 @@ html:has(.app-map-page) {
   background-color: var(--pressed-button-background-color);
 }
 
+// Zoom lives in the standalone toolbar.
+.app-map .im-c-map-controls__zoom {
+  display: none;
+}
+
 // Keep the banner below the top-left controls when --banner-top is zero.
 .app-map .im-o-app__banner {
   top: max(var(--banner-top, 0px), calc(var(--primary-gap) + var(--button-size) + var(--divider-gap)));

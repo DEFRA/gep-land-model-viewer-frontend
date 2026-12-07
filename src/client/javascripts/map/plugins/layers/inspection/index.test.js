@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { SELECT_MAP_TARGET } from '../constants.js'
 
 vi.mock('@defra/interactive-map', () => ({
   EVENTS: { APP_PANEL_CLOSED: 'app:panelclosed', APP_HIDE_PANEL: 'app:hidepanel' }
@@ -163,6 +164,21 @@ describe('#createInspection', () => {
     expect(harness.state.inspection.status).toBe('empty')
     expect(harness.appDispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'OPEN_PANEL' }))
     expect(harness.announce).toHaveBeenLastCalledWith('No information found at this location')
+  })
+
+  test('moves focus into the results for a selection from the target controls', async () => {
+    const source = sourceWith([hit('Woodland'), hit('Grid square')])
+    useSources(source)
+    const triggeringElement = document.createElement('button')
+
+    await harness.eventBus.handlers[SELECT_MAP_TARGET]([5, 8], triggeringElement)
+
+    expect(source.getHits).toHaveBeenCalledWith([5, 8], { signal: expect.any(AbortSignal) })
+    expect(harness.appDispatch).toHaveBeenCalledWith({
+      type: 'OPEN_PANEL',
+      payload: { panelId: 'gepInfoPanel', focusOnOpen: true, props: { triggeringElement } }
+    })
+    expect(harness.state.inspection.hits.map(hit => hit.label)).toEqual(['Grid square', 'Woodland'])
   })
 
   test('sorts multiple hits, opens the panel and shows the list', async () => {

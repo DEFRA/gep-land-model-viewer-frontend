@@ -25,10 +25,9 @@ export const serveStaticFiles = {
           options: {
             auth: false,
             tags: ['asset'],
-            cache: {
-              expiresIn: config.get('staticCacheTimeout'),
-              privacy: 'private'
-            }
+            cache: config.get('isDevelopment')
+              ? { otherwise: 'no-store' }
+              : { expiresIn: config.get('staticCacheTimeout'), privacy: 'private' }
           },
           method: 'GET',
           path: `${config.get('assetPath')}/{param*}`,
