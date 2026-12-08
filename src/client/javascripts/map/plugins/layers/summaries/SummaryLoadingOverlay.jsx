@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-const DEFAULT_SHOW_DELAY_MS = 1000
+const DEFAULT_SHOW_DELAY_MS = 2000
 // Allow the renderer to start the next batch after layer setup or a tile load finishes.
 const SETTLE_DELAY_MS = 150
 const DISPLAY_TIMEOUT_MS = 30000
