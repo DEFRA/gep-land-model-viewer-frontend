@@ -316,7 +316,7 @@ export const config = convict({
     url: {
       doc: 'URL of the full End User Licence Agreement',
       format: 'url',
-      default: 'https://defra.sharepoint.com/sites/DEFRA-Com720/Guidance%20and%20Information/Forms/AllItems.aspx',
+      default: 'https://defra.sharepoint.com/:w:/r/sites/DEFRA-Com720/_layouts/15/Doc.aspx?sourcedoc=%7BBF656833-41F6-498F-8C68-DF513BA8FE3B%7D&file=Defra%20Geospatial%20Enabling%20Service%20and%20Land%20Model%20Data%20Product%20EULA.docx&action=default&mobileredirect=true',
       env: 'EULA_URL'
     }
   },
