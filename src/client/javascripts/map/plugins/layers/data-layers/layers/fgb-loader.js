@@ -1,5 +1,5 @@
 import TileGrid from 'ol/tilegrid/TileGrid.js'
-import { buffer, extend, getDifference, intersects } from 'ol/extent.js'
+import { buffer, equals, extend, getDifference, intersects } from 'ol/extent.js'
 import { fromKey, getKey } from 'ol/tilecoord.js'
 import { deserialize } from 'flatgeobuf/lib/mjs/ol.js'
 import { EPSG_27700 } from '../../constants.js'
@@ -13,6 +13,8 @@ import { vectorStyleProperties } from '../style-config.js'
  * @property {(extent: import('ol/extent.js').Extent) => Promise<void>} setViewExtent
  * @property {(styleConfig: object) => void} setStyleConfig
  * @property {(extent: import('ol/extent.js').Extent) => boolean} isExtentLoaded
+ * @property {(extent?: import('ol/extent.js').Extent) => void} setLoadingViewport
+ * @property {() => boolean} isViewportLoading
  */
 
 // Yield after roughly half a 60 Hz frame so input and rendering get a turn.
@@ -192,6 +194,9 @@ export function createFgbLoadController (source, url, detailLayer, styleConfig) 
   const requestedBoxes = new Set()
   /** @type {import('ol/extent.js').Extent | undefined} */
   let viewExtent
+  /** @type {import('ol/extent.js').Extent | undefined} */
+  let loadingViewport
+  let viewportBoxes = new Set()
   /** @type {Promise<void> | null} */
   let pendingEviction = null
   let styleVersion = 0
@@ -243,7 +248,27 @@ export function createFgbLoadController (source, url, detailLayer, styleConfig) 
    */
   function strategy (extent) {
     const missing = boxesIn(extent).filter((key) => !loadedBoxes.has(key) && !requestedBoxes.has(key))
-    return mergeBoxes(missing.map(fromKey))
+    if (!loadingViewport) {
+      return mergeBoxes(missing.map(fromKey))
+    }
+
+    // Keep prefetches out of the same request as boxes needed for the current view.
+    const visible = missing.filter(key => viewportBoxes.has(key))
+    const buffered = missing.filter(key => !viewportBoxes.has(key))
+    return [...mergeBoxes(visible.map(fromKey)), ...mergeBoxes(buffered.map(fromKey))]
+  }
+
+  function setLoadingViewport (extent) {
+    if (extent && loadingViewport && equals(extent, loadingViewport)) {
+      return
+    }
+
+    loadingViewport = extent
+    viewportBoxes = new Set(extent ? boxesIn(extent) : [])
+  }
+
+  function isViewportLoading () {
+    return requestedBoxes.size > 0 && [...viewportBoxes].some(key => requestedBoxes.has(key))
   }
 
   async function loader (extent, _resolution, projection) {
@@ -386,5 +411,5 @@ export function createFgbLoadController (source, url, detailLayer, styleConfig) 
     return boxesIn(extent).every((key) => loadedBoxes.has(key))
   }
 
-  return { strategy, loader, retryFailedExtents, setViewExtent, setStyleConfig, isExtentLoaded }
+  return { strategy, loader, retryFailedExtents, setViewExtent, setStyleConfig, isExtentLoaded, setLoadingViewport, isViewportLoading }
 }

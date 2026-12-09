@@ -270,7 +270,11 @@ describe('LayersInit', () => {
     const pluginConfig = { featuresMinZoom: 10 }
     const pending = { id: 'features', ready: false }
     const renderOptions = (zoom, layer) => ({ appState, pluginConfig, mapState: { zoom }, pluginState: pluginState({ layers: [layer] }) })
-    const source = new VectorSource()
+    let onViewportLoadingChange
+    const watchViewportLoading = vi.fn(onChange => {
+      onViewportLoadingChange = onChange
+      return vi.fn()
+    })
     let stopWatching
 
     try {
@@ -280,13 +284,10 @@ describe('LayersInit', () => {
       expect(services.announce).not.toHaveBeenCalled()
 
       const { watchLayerLoading } = createLayerController.mock.calls[0][0]
-      stopWatching = watchLayerLoading('features', [{ getSource: () => source }])
+      stopWatching = watchLayerLoading('features', [], watchViewportLoading)
       const ready = { ...pending, ready: true, minZoom: 10 }
       view.rerender(<LayersInit {...props(renderOptions(10, ready))} />)
-      act(() => {
-        source.loading = 1
-        source.dispatchEvent('featuresloadstart')
-      })
+      act(() => onViewportLoadingChange(true))
       act(() => vi.advanceTimersByTime(1999))
       expect(container.textContent).toBe('')
       act(() => vi.advanceTimersByTime(1))

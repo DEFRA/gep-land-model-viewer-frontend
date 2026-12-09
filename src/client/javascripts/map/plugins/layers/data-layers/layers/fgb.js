@@ -62,6 +62,35 @@ function trackViewExtent (map, loadController) {
   })
 }
 
+function watchViewportLoading (map, detail, source, loadController, onChange) {
+  let loading = false
+  const updateViewport = ({ frameState }) => {
+    const extent = frameState && detail.isVisible(frameState) ? frameState.extent : undefined
+    loadController.setLoadingViewport(extent)
+  }
+  const updateLoading = () => {
+    const next = loadController.isViewportLoading()
+    if (next !== loading) {
+      loading = next
+      onChange(next)
+    }
+  }
+
+  // The frame supplies the unbuffered extent before the source's loading strategy runs.
+  map.on('precompose', updateViewport)
+  map.on('postrender', updateLoading)
+  /** @type {Array<'featuresloadend' | 'featuresloaderror'>} */
+  const settledEvents = ['featuresloadend', 'featuresloaderror']
+  source.on(settledEvents, updateLoading)
+
+  return () => {
+    map.un('precompose', updateViewport)
+    map.un('postrender', updateLoading)
+    source.un(settledEvents, updateLoading)
+    loadController.setLoadingViewport(undefined)
+  }
+}
+
 function registerSharedCanvasOpacity (layers, initialOpacity) {
   let canvasOpacity = String(initialOpacity)
   const applyOpacity = (event) => {
@@ -164,6 +193,8 @@ export async function createFlatGeobufLayer (layerConfig, layerId, map, { styleC
 
   return {
     layers,
+    /** @param {(loading: boolean) => void} onChange */
+    watchViewportLoading: onChange => watchViewportLoading(map, detail, source, loadController, onChange),
     applyStyle (next) {
       if (next.band !== themeBand) {
         detail.setStyle(buildVectorStyle(next))

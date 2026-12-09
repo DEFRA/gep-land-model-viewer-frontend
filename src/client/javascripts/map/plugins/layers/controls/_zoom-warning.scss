@@ -13,6 +13,15 @@
   @include govuk-font($size: 16);
 }
 
+.im-o-app--mobile .app-map__zoom-warning {
+  // Keep the warning out of the banner height used to position the side controls.
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-width: 55vw;
+  overflow-wrap: anywhere;
+}
+
 .app-map__zoom-warning-button {
   display: flex;
   padding: 0;

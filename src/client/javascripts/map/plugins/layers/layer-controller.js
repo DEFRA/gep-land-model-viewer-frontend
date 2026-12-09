@@ -151,7 +151,7 @@ function createLayerLoader ({ map, drawnLayers, loadLayer, onLayerFailed, watchL
       const loadedLayer = {
         layerConfig,
         ...mapLayers,
-        stopWatching: watchLayerLoading?.(id, layers),
+        stopWatching: watchLayerLoading?.(id, layers, mapLayers.watchViewportLoading),
         theme: style.theme,
         overrides: style.overrides,
         opacity: style.opacity,
@@ -180,7 +180,7 @@ function createLayerLoader ({ map, drawnLayers, loadLayer, onLayerFailed, watchL
  * @param {typeof import('./data-layers/api.js').loadLayer} options.loadLayer
  * @param {(id: string, metadata: object) => void} options.onLayerLoaded
  * @param {(id: string) => void} options.onLayerFailed
- * @param {(id: string, layers: import('ol/layer/Layer.js').default[]) => (() => void) | undefined} [options.watchLayerLoading]
+ * @param {(id: string, layers: import('ol/layer/Layer.js').default[], watchViewportLoading?: (onChange: (loading: boolean) => void) => () => void) => (() => void) | undefined} [options.watchLayerLoading]
  */
 export function createLayerController ({ map, drawnLayers, loadLayer, onLayerLoaded, onLayerFailed, watchLayerLoading }) {
   const loadedLayersById = new Map()
