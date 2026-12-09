@@ -117,32 +117,19 @@ function inspectAt (coordinate = [1, 2]) {
 }
 
 describe('#createInspection', () => {
-  test('tracks summary details until the request resolves', async () => {
+  test.each(['Grid square', 'Feature'])('shows loading in the panel when inspecting a %s', async (label) => {
     const details = Promise.withResolvers()
-    const summary = hit('Grid square', { isLandSummary: true, loadDetails: () => details.promise })
+    const summary = hit(label, { loadDetails: vi.fn(() => details.promise) })
     useSources(sourceWith([summary]))
 
     const pending = inspectAt()
-    await vi.waitFor(() => expect(harness.onSummaryLoading.mock.calls).toEqual([[true]]))
+    await vi.waitFor(() => expect(summary.loadDetails).toHaveBeenCalledOnce())
+    expect(harness.state.inspection.status).toBe('detail-loading')
+    expect(harness.onSummaryLoading).not.toHaveBeenCalled()
     details.resolve({})
     await pending
 
-    expect(harness.onSummaryLoading.mock.calls).toEqual([[true], [false]])
-  })
-
-  test('cancels the summary overlay when a new inspection selects an ordinary dataset', async () => {
-    const details = Promise.withResolvers()
-    const summary = hit('Grid square', { isLandSummary: true, loadDetails: () => details.promise })
-    useSources(sourceWith(coords => coords[0] === 1 ? [summary] : [hit('Woodland')]))
-
-    const pending = inspectAt()
-    await vi.waitFor(() => expect(harness.onSummaryLoading).toHaveBeenLastCalledWith(true))
-    await inspectAt([3, 4])
-    expect(harness.onSummaryLoading.mock.calls).toEqual([[true], [false]])
-
-    details.resolve({})
-    await pending
-    expect(harness.onSummaryLoading).toHaveBeenCalledTimes(2)
+    expect(harness.onSummaryLoading).not.toHaveBeenCalled()
   })
 
   test('reconciliation cancels a pending search when the inspectable themes change', async () => {

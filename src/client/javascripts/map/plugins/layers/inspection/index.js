@@ -22,7 +22,6 @@ const geoJson = new GeoJSON()
  * @typedef {object} SourceHit One result returned by a hit source.
  * @property {string} label
  * @property {string} [panelTitle]
- * @property {boolean} [isLandSummary]
  * @property {() => void} [select] Highlight the hit on the map.
  * @property {() => boolean} stillValid Whether the hit is still available.
  * @property {(options: { signal: AbortSignal }) => Promise<unknown>} loadDetails
@@ -182,9 +181,6 @@ class Inspection {
     }
 
     try {
-      if (sourceHit.isLandSummary && hit.details === undefined) {
-        this.startSummaryLoad()
-      }
       const details = hit.details !== undefined
         ? hit.details
         : await sourceHit.loadDetails({ signal: controller.signal }) ?? null
@@ -313,7 +309,7 @@ class Inspection {
         }
 
         if (selected) {
-          await this.showSelection(source)
+          await this.showSelection(source, controller)
           return
         }
       }
@@ -333,10 +329,12 @@ class Inspection {
     }
   }
 
-  /** @param {HitSource} source */
-  async showSelection (source) {
+  /**
+   * @param {HitSource} source
+   * @param {AbortController} [controller]
+   */
+  async showSelection (source, controller = this.beginRequest()) {
     const { selection } = source
-    const controller = this.beginRequest()
     this.sourceHits = []
     this.shownSelection = selection
     clearSourceSelections(this.sources.filter(other => other !== source))
@@ -346,7 +344,6 @@ class Inspection {
     this.announce(selection.label())
 
     try {
-      this.startSummaryLoad()
       const details = await selection.loadDetails({ signal: controller.signal })
       if (controller.signal.aborted) {
         return
