@@ -68,12 +68,12 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       map,
       drawnLayers: { [GRID_SUMMARY.id]: grid },
       loadLayer: (id, url, signal) => (LAYER_LOADERS[id] ?? loadLayer)(id, url, signal),
-      watchLayerLoading: (id, layers) => {
+      watchLayerLoading: (id, layers, watchViewportLoading) => {
         if (!SUMMARIES.some(summary => summary.id === id)) {
           return undefined
         }
 
-        return watchSummaryLayerLoading(layers, (loading) => {
+        const onLoadingChange = (loading) => {
           setLoadingSummaryLayerIds(previous => {
             const next = new Set(previous)
             if (loading) {
@@ -83,7 +83,10 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
             }
             return next
           })
-        })
+        }
+        return watchViewportLoading
+          ? watchViewportLoading(onLoadingChange)
+          : watchSummaryLayerLoading(layers, onLoadingChange)
       },
       onLayerLoaded: (id, metadata) => pluginState.dispatch({
         type: 'LAYER_LOADED',

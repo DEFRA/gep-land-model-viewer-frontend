@@ -362,6 +362,30 @@ describe('#createFgbLoadController', () => {
     }
 
     describe('strategy', () => {
+      test('finishes viewport loading while buffered requests are still pending', async () => {
+        const { controller } = harness()
+        controller.setLoadingViewport([100, 100, 900, 900])
+        const [visible, buffered] = controller.strategy([100, 100, 1900, 900])
+        expect(visible).toEqual([0, 0, 1000, 1000])
+        expect(buffered).toEqual([1000, 0, 2000, 1000])
+
+        const pending = heldStream(() => [])
+        deserialize.mockReturnValueOnce(pending.stream)
+        const bufferLoad = controller.loader(buffered, 10, projection)
+        expect(controller.isViewportLoading()).toBe(false)
+
+        const viewportLoad = loadBox(controller, visible)
+        expect(controller.isViewportLoading()).toBe(true)
+        await viewportLoad
+        expect(controller.isViewportLoading()).toBe(false)
+
+        controller.setLoadingViewport([1100, 100, 1900, 900])
+        expect(controller.isViewportLoading()).toBe(true)
+        pending.release()
+        await bufferLoad
+        expect(controller.isViewportLoading()).toBe(false)
+      })
+
       test('requests the boxes over an extent merged into one rectangle', () => {
         const { controller } = harness()
 

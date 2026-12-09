@@ -13,6 +13,7 @@ function stubLayer (opts) {
   this.setStyle = vi.fn()
   this.setOpacity = vi.fn()
   this.getVisible = vi.fn(() => visible)
+  this.isVisible = vi.fn(() => visible)
   this.getMinZoom = vi.fn(() => opts?.minZoom ?? -Infinity)
   this.on = vi.fn((type, listener) => {
     const handlers = listeners.get(type) ?? []
@@ -41,6 +42,8 @@ vi.mock('ol/source/Vector.js', () => ({
   default: vi.fn().mockImplementation(function (opts) {
     this._opts = opts
     this.setLoader = vi.fn()
+    this.on = vi.fn()
+    this.un = vi.fn()
   })
 }))
 
@@ -51,7 +54,9 @@ vi.mock('./fgb-loader.js', () => ({
     strategy: vi.fn(() => []),
     setViewExtent: vi.fn(() => Promise.resolve()),
     setStyleConfig: vi.fn(),
-    isExtentLoaded: vi.fn(() => false)
+    isExtentLoaded: vi.fn(() => false),
+    setLoadingViewport: vi.fn(),
+    isViewportLoading: vi.fn(() => false)
   }))
 }))
 
@@ -107,6 +112,9 @@ function mapHarness ({ zoom = 8 } = {}) {
       const listeners = handlers.get(type) ?? []
       listeners.push(listener)
       handlers.set(type, listeners)
+    }),
+    un: vi.fn((type, listener) => {
+      handlers.set(type, handlers.get(type).filter(handler => handler !== listener))
     }),
     emit: (type) => {
       for (const listener of handlers.get(type) ?? []) {
@@ -254,6 +262,34 @@ describe('#createFlatGeobufLayer', () => {
 
     expect(createFgbLoadController.mock.calls[0][3].field).toBe('category')
     expect(createCogOverviewLayer.mock.calls[0][2].styleConfig).toBe(MATCH_STYLE_CONFIG)
+  })
+
+  test('reports only viewport loading and removes its listeners on disposal', async () => {
+    const { map, frameExtent } = mapHarness()
+    const layer = await createLayerForTest(fgbDataset(), 'gep-test-fgb', map)
+    const loadController = latestLoadController()
+    const source = VectorSource.mock.instances[0]
+    const onChange = vi.fn()
+    const stop = layer.watchViewportLoading(onChange)
+    const [events, onSettled] = source.on.mock.calls[0]
+
+    map.emit('precompose')
+    expect(loadController.setLoadingViewport).toHaveBeenLastCalledWith(frameExtent)
+    loadController.isViewportLoading.mockReturnValue(true)
+    map.emit('postrender')
+    expect(onChange).toHaveBeenLastCalledWith(true)
+
+    loadController.isViewportLoading.mockReturnValue(false)
+    onSettled()
+    expect(events).toEqual(['featuresloadend', 'featuresloaderror'])
+    expect(onChange).toHaveBeenLastCalledWith(false)
+
+    stop()
+    expect(source.un).toHaveBeenCalledWith(events, onSettled)
+    expect(loadController.setLoadingViewport).toHaveBeenLastCalledWith(undefined)
+    loadController.isViewportLoading.mockReturnValue(true)
+    map.emit('postrender')
+    expect(onChange).toHaveBeenCalledTimes(2)
   })
 
   test('retries a failed visible viewport once the user finishes moving', async () => {
