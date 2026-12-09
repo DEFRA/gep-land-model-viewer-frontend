@@ -111,9 +111,11 @@ describe('cookie consent integration', () => {
     expect(response.headers['set-cookie'].join(';')).not.toContain('_ga=')
   })
 
-  test('unconfirmed analytics preference does not load GTM', async () => {
+  test('unconfirmed analytics preference loads GTM with consent denied by default', async () => {
     const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: policy(true, false) } })
-    expect(response.payload).not.toContain('gtm.start')
+    expect(response.payload).toContain('gtm.start')
+    expect(response.payload).toContain("analytics_storage: 'denied'")
+    expect(response.payload).not.toContain("gtag('consent', 'update'")
     expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
   })
 

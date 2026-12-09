@@ -7,7 +7,8 @@ const gtmContainerId = config.get('googleTagManager.containerId')
 const GA_DOMAIN = 'https://www.google-analytics.com'
 const GTM_DOMAIN = 'https://www.googletagmanager.com'
 
-const gtmScriptSrc = gtmContainerId ? [GTM_DOMAIN, GA_DOMAIN] : []
+// GTM Custom JavaScript variables use dynamic evaluation.
+const gtmScriptSrc = gtmContainerId ? [GTM_DOMAIN, GA_DOMAIN, 'unsafe-eval'] : []
 const gtmConnectSrc = gtmContainerId
   ? [GA_DOMAIN, 'https://analytics.google.com', 'https://region1.google-analytics.com']
   : []
