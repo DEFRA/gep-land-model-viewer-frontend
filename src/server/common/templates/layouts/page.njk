@@ -10,14 +10,14 @@
 
 {% block bodyStart %}
   {% include "partials/cookie-banner.njk" %}
-  {% if cookiesPolicy.confirmed and cookiesPolicy.analytics %}
+  {% if cookiesPolicy.analytics %}
     {% include "partials/google-tag-manager/body-content.njk" %}
   {% endif %}
 {% endblock %}
 
 {% block head %}
   {% include "partials/google-tag-manager/consent.njk" %}
-  {% if cookiesPolicy.confirmed and cookiesPolicy.analytics %}
+  {% if cookiesPolicy.analytics %}
     {% include "partials/google-tag-manager/head-content.njk" %}
   {% endif %}
   <link href="{{ getAssetPath('stylesheets/application.scss') }}" rel="stylesheet">

@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import Hapi from '@hapi/hapi'
 import Scooter from '@hapi/scooter'
 import { createServer } from '../../server.js'
+import { injectWithAcceptedEula, mockAuthCredentials } from '../test-helpers/auth.js'
 
 describe('#contentSecurityPolicy', () => {
   let server
@@ -39,7 +40,7 @@ describe('#contentSecurityPolicy', () => {
     expect(csp).toMatch(/script-src 'self' 'nonce-[a-f0-9]+'/)
   })
 
-  test('Should not relax script-src or worker-src on non-map routes', async () => {
+  test('Should not relax script-src or worker-src on non-map routes without GTM', async () => {
     const resp = await server.inject({
       method: 'GET',
       url: '/cookies'
@@ -81,15 +82,19 @@ describe('#contentSecurityPolicy with GTM', () => {
     vi.unstubAllEnvs()
   })
 
-  test('Should include GTM domains in script-src', async () => {
-    const resp = await server.inject({
-      method: 'GET',
-      url: '/'
+  test.each(['/', '/cookies'])('Should allow GTM scripts and dynamic evaluation in script-src on %s', async (url) => {
+    const resp = await injectWithAcceptedEula(server, {
+      url,
+      auth: mockAuthCredentials
     })
 
+    expect(resp.statusCode).toBe(200)
     const csp = resp.headers['content-security-policy']
-    expect(csp).toContain('https://www.googletagmanager.com')
-    expect(csp).toContain('https://www.google-analytics.com')
+    const scriptSrc = csp.split(';').find(directive => directive.trim().startsWith('script-src '))
+    expect(scriptSrc).toContain('https://www.googletagmanager.com')
+    expect(scriptSrc).toContain('https://www.google-analytics.com')
+    expect(scriptSrc).toContain("'unsafe-eval'")
+    expect(scriptSrc).toMatch(/'nonce-[a-f0-9]+'/)
   })
 
   test('Should include analytics domains in connect-src', async () => {
