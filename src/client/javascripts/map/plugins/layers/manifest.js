@@ -84,7 +84,7 @@ const sidePanel = {
   slot: 'side',
   open: false,
   modal: false,
-  width: '360px',
+  width: 'clamp(300px, 28cqi, 360px)',
   dismissible: true,
   showLabel: false
 }
@@ -165,8 +165,8 @@ export const manifest = {
     panelId: CONTENTS_PANEL_ID,
     enableWhen: ({ mapState }) => mapState.isMapReady,
     mobile: { slot: 'right-top', showLabel: true, order: 1 },
-    tablet: { slot: 'right-top', showLabel: true, order: 1 },
-    desktop: { slot: 'right-top', showLabel: true, order: 1 }
+    tablet: { slot: 'top-right', showLabel: true, order: 1 },
+    desktop: { slot: 'top-right', showLabel: true, order: 1 }
   }, {
     id: 'gepSelectArea',
     label: 'Select an area',

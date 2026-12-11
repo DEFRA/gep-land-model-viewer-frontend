@@ -3,9 +3,9 @@ import { NorthIndicatorInit } from './NorthIndicatorInit.jsx'
 const RESET_NORTH_DURATION = 300
 
 const buttonSlot = {
-  slot: 'right-top',
+  slot: 'top-right',
   showLabel: false,
-  order: 1
+  order: 2
 }
 
 export const manifest = {
@@ -18,7 +18,7 @@ export const manifest = {
     onClick: (_e, { mapProvider }) => {
       mapProvider.map.getView().animate({ rotation: 0, duration: RESET_NORTH_DURATION })
     },
-    mobile: { ...buttonSlot, order: 2 },
+    mobile: { ...buttonSlot, slot: 'right-top' },
     tablet: buttonSlot,
     desktop: buttonSlot
   }],

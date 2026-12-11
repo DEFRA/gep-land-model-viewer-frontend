@@ -4,6 +4,11 @@
   padding: 12px;
 }
 
+// Keep the open key above the map buttons (up to 2)
+.app-map .im-o-app__left:has(.im-c-panel:not([hidden]) .app-map__key-panel) {
+  z-index: 3;
+}
+
 .app-map__key-grid {
   display: flex;
   flex-direction: column;

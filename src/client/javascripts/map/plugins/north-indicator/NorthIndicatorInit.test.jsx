@@ -37,11 +37,13 @@ function createHarness ({ rotation = 0 } = {}) {
     }
   }
 
-  return { icon, mapView, mapProvider }
+  return { app, icon, mapView, mapProvider }
 }
 
-function renderInit (mapProvider, isMapReady = true) {
-  return render(<NorthIndicatorInit mapState={{ isMapReady }} mapProvider={mapProvider} />)
+function renderInit (mapProvider, { isMapReady = true, breakpoint = 'desktop' } = {}) {
+  return render(
+    <NorthIndicatorInit appState={{ breakpoint }} mapState={{ isMapReady }} mapProvider={mapProvider} />
+  )
 }
 
 describe('NorthIndicatorInit', () => {
@@ -64,10 +66,23 @@ describe('NorthIndicatorInit', () => {
     expect(mapView.un).toHaveBeenCalledWith('change:rotation', handler)
   })
 
+  test('rotates the new icon after the button moves slot at a breakpoint change', () => {
+    const { app, icon, mapProvider } = createHarness({ rotation: 0.5 })
+
+    const { rerender } = renderInit(mapProvider)
+    icon.closest('button').remove()
+    const movedIcon = addIcon(app)
+    rerender(
+      <NorthIndicatorInit appState={{ breakpoint: 'mobile' }} mapState={{ isMapReady: true }} mapProvider={mapProvider} />
+    )
+
+    expect(movedIcon.style.transform).toBe('rotate(0.5rad)')
+  })
+
   test('waits for the map before listening', () => {
     const { mapView, mapProvider } = createHarness()
 
-    renderInit(mapProvider, false)
+    renderInit(mapProvider, { isMapReady: false })
 
     expect(mapView.on).not.toHaveBeenCalled()
   })

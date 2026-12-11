@@ -3,13 +3,14 @@
 
 // ===== Map page layout =====
 
-// Full-bleed layout: flex column fills space after header without calc or overflow.
+// Full-bleed layout: flex column fills space after header without calc.
 .app-map-page {
   margin: 0;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 // Override govuk-frontend's forced scrollbar on map page.
@@ -23,6 +24,11 @@ html:has(.app-map-page) {
   padding: 0;
   margin: 0;
   display: block;
+
+  // scroll the page rather than overlap the map controls.
+  @include govuk-media-query($from: tablet) {
+    min-height: 500px;
+  }
 }
 
 .app-map--full {
@@ -32,7 +38,7 @@ html:has(.app-map-page) {
 }
 
 .app-map {
-  --app-map-info-panel-width: 460px;
+  --app-map-info-panel-width: clamp(360px, 36cqi, 460px);
   --app-map-contents-panel-width: 440px;
 }
 
@@ -124,32 +130,6 @@ html:has(.app-map-page) {
   width: max-content;
   max-width: 15em;
   white-space: normal;
-}
-
-// Give Contents its own column beside every other right-top control.
-.app-map
-  :is(.im-o-app--tablet, .im-o-app--desktop)
-  .im-o-app__right-top {
-  display: grid;
-  grid-template-columns: max-content max-content;
-  align-content: start;
-  align-items: start;
-  justify-items: end;
-}
-
-.app-map
-  :is(.im-o-app--tablet, .im-o-app--desktop)
-  .im-o-app__right-top
-  > .im-c-button-wrapper--gep-contents {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.app-map
-  :is(.im-o-app--tablet, .im-o-app--desktop)
-  .im-o-app__right-top
-  > :not(.im-c-button-wrapper--gep-contents) {
-  grid-column: 2;
 }
 
 // The adjacent panel shares its button wrapper and takes the trigger's place.

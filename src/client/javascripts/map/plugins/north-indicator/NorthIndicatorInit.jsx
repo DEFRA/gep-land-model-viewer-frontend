@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 // MapButton exposes no icon ref, its modifier class comes from the kebab-cased button id.
 const ICON_SELECTOR = '.im-c-map-button--gep-north-indicator .im-c-icon'
 
-export function NorthIndicatorInit ({ mapState, mapProvider }) {
+export function NorthIndicatorInit ({ appState, mapState, mapProvider }) {
   useEffect(() => {
     if (!mapState.isMapReady) {
       return undefined
@@ -30,7 +30,7 @@ export function NorthIndicatorInit ({ mapState, mapProvider }) {
     return () => {
       view.un('change:rotation', updateRotation)
     }
-  }, [mapState.isMapReady])
+  }, [mapState.isMapReady, appState.breakpoint])
 
   return null
 }

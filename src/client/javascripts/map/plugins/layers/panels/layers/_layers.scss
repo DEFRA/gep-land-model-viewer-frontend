@@ -2,6 +2,11 @@
 
 // ===== Layers panel and related layer controls =====
 
+// Fill the map when short windows make the page scroll.
+.app-map .im-o-app__side .im-c-panel {
+  max-height: none;
+}
+
 .app-map .im-c-panel:has([data-app-layer-list]) .im-c-panel__body {
   display: flex;
   flex-direction: column;

@@ -5,22 +5,16 @@
 .app-map:has(.im-c-panel:not([hidden]) .app-map__info-panel)
   .im-o-app--desktop {
   .im-o-app__right {
-    top: 0;
     right: calc(var(--app-map-info-panel-width) + var(--divider-gap));
-    bottom: 0;
   }
 
-  .im-o-app__right-top {
-    grid-row: 1 / -1;
-    box-sizing: border-box;
-    height: 100%;
-    padding-top: var(--primary-gap);
+   .im-o-app__right-top {
+    position: static;
+    min-height: auto;
   }
 
-  .im-o-app__right-bottom {
-    position: absolute;
-    bottom: var(--right-offset-bottom);
-    right: 0;
+  .im-o-app__top {
+    width: calc(100% - var(--app-map-info-panel-width) - var(--divider-gap) + var(--primary-gap));
   }
 
   .im-o-app__attributions {
@@ -42,9 +36,9 @@
   .im-o-app__right-top
   .im-c-panel:has(.app-map__info-panel) {
   position: absolute;
-  top: 0;
+  top: calc(0px - var(--right-offset-top));
   right: calc(0px - var(--app-map-info-panel-width) - var(--divider-gap));
-  bottom: 0;
+  bottom: calc(0px - var(--right-offset-bottom));
   display: flex;
   flex-direction: column;
   height: auto;
