@@ -30,6 +30,8 @@ const map = new InteractiveMap(MAP_ID, {
   minZoom: MIN_ZOOM,
   maxZoom: MAX_ZOOM,
   containerHeight: '100%',
+  // Below this Layers and info panels don't fit side by side with the controls.
+  minDesktopWidth: 920,
   enableMapControls: true,
   mapControlsHintText: 'A "Map controls" button opens controls for moving the map and selecting features.',
   plugins: [
