@@ -33,8 +33,9 @@
       </p>
 
       {{ govukTable({
+        classes: "app-cookie-table",
         head: [
-          { text: "Name", classes: "govuk-!-width-one-third" },
+          { text: "Name" },
           { text: "Purpose" },
           { text: "Expires" }
         ],
@@ -88,8 +89,9 @@
         </ul>
 
         {{ govukTable({
+          classes: "app-cookie-table",
           head: [
-            { text: "Name", classes: "govuk-!-width-one-third" },
+            { text: "Name" },
             { text: "Purpose" },
             { text: "Expires" }
           ],
