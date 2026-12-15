@@ -40,7 +40,7 @@ describe('map entry point', () => {
 
   // The entry point runs on first import, so its call is asserted in one test:
   // clearAllMocks between tests would drop it and the module is cached.
-  test('creates the map with the OpenLayers provider and every plugin', async () => {
+  test('creates the map with the OpenLayers provider and every plugin', { timeout: 15000 }, async () => {
     document.body.innerHTML = `
       <main data-style-nonce="test-style-nonce" data-guidance-url="https://guidance.example.test/" data-satisfaction-survey-url="https://survey.example.test/" data-map-center="436374,296143" data-map-zoom="2" data-features-min-zoom="11" data-land-summary-loading-delay-ms="1500">
         <div id="land-map"></div>

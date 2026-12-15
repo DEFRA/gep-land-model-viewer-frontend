@@ -1,5 +1,8 @@
 import { defineConfig, configDefaults } from 'vitest/config'
 
+// Let each test environment use its own logging default.
+delete process.env.LOG_FORMAT
+
 export default defineConfig({
   oxc: {
     jsx: {
