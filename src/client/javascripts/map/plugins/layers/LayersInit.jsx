@@ -64,7 +64,7 @@ export function LayersInit ({ mapState, mapProvider, pluginConfig, pluginState, 
       map,
       drawnLayers: { [GRID_SUMMARY.id]: grid },
       loadLayer: (id, url, signal) => (LAYER_LOADERS[id] ?? loadLayer)(id, url, signal),
-      watchLayerLoading: (id, layers, watchViewportLoading) =>
+      watchLayerLoading: (id, watchViewportLoading) =>
         id === FEATURE_SUMMARY.id ? watchViewportLoading?.(setViewportLoading) : undefined,
       onLayerLoaded: (id, metadata) => pluginState.dispatch({
         type: 'LAYER_LOADED',

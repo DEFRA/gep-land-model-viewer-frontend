@@ -235,7 +235,7 @@ describe('LayersInit', () => {
       renderInit(options('grid'))
       const { watchLayerLoading } = createLayerController.mock.calls[0][0]
       const watchViewportLoading = vi.fn()
-      watchLayerLoading('grid', [], watchViewportLoading)
+      watchLayerLoading('grid', watchViewportLoading)
       expect(watchViewportLoading).not.toHaveBeenCalled()
       act(() => vi.advanceTimersByTime(3000))
       expect(container.textContent).toBe('')
@@ -271,7 +271,7 @@ describe('LayersInit', () => {
       expect(services.announce).not.toHaveBeenCalled()
 
       const { watchLayerLoading } = createLayerController.mock.calls[0][0]
-      stopWatching = watchLayerLoading('features', [], watchViewportLoading)
+      stopWatching = watchLayerLoading('features', watchViewportLoading)
       const ready = { ...pending, ready: true, minZoom: 10 }
       view.rerender(<LayersInit {...props(renderOptions(10, ready))} />)
       act(() => onViewportLoadingChange(true))
@@ -311,7 +311,7 @@ describe('LayersInit', () => {
     try {
       renderInit(options('features'))
       const { watchLayerLoading } = createLayerController.mock.calls[0][0]
-      watchLayerLoading('features', [], callback => { onChange = callback })
+      watchLayerLoading('features', callback => { onChange = callback })
       act(() => onChange(true))
       act(() => vi.advanceTimersByTime(1499))
       expect(container.textContent).toBe('')
