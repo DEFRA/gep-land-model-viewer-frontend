@@ -62,7 +62,6 @@ function makeHarness (sources = []) {
   const eventBus = createEventBusHarness()
   const appDispatch = vi.fn()
   const announce = vi.fn()
-  const onSummaryLoading = vi.fn()
   const hideDrawTarget = vi.fn()
   const drawPlugin = { deleteFeature: vi.fn() }
   const pluginDispatch = vi.fn((action) => {
@@ -76,7 +75,6 @@ function makeHarness (sources = []) {
     dispatch: pluginDispatch,
     appDispatch,
     announce,
-    onSummaryLoading,
     hideDrawTarget,
     drawPlugin
   })
@@ -86,7 +84,6 @@ function makeHarness (sources = []) {
     eventBus,
     appDispatch,
     announce,
-    onSummaryLoading,
     hideDrawTarget,
     drawPlugin,
     pluginDispatch,
@@ -125,11 +122,9 @@ describe('#createInspection', () => {
     const pending = inspectAt()
     await vi.waitFor(() => expect(summary.loadDetails).toHaveBeenCalledOnce())
     expect(harness.state.inspection.status).toBe('detail-loading')
-    expect(harness.onSummaryLoading).not.toHaveBeenCalled()
     details.resolve({})
     await pending
-
-    expect(harness.onSummaryLoading).not.toHaveBeenCalled()
+    expect(harness.state.inspection.status).toBe('detail-ready')
   })
 
   test('reconciliation cancels a pending search when the inspectable themes change', async () => {

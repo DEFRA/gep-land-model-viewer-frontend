@@ -58,7 +58,6 @@ const geoJson = new GeoJSON()
  * @property {(action: object) => void} dispatch
  * @property {(action: object) => void} appDispatch
  * @property {(message: string) => void} announce
- * @property {(loading: boolean) => void} [onSummaryLoading]
  * @property {() => void} hideDrawTarget Hides the map crosshair used to place vertices.
  * @property {{ deleteFeature: (ids: string[]) => void }} drawPlugin Draws the polygon that selects an area
  */
@@ -86,7 +85,7 @@ async function collectHits (sources, coords, signal) {
 
 class Inspection {
   /** @param {InspectionOptions} options */
-  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, onSummaryLoading, hideDrawTarget, drawPlugin }) {
+  constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, hideDrawTarget, drawPlugin }) {
     this.map = map
     this.eventBus = eventBus
     this.sources = sources
@@ -94,12 +93,10 @@ class Inspection {
     this.dispatch = dispatch
     this.appDispatch = appDispatch
     this.announce = announce
-    this.onSummaryLoading = onSummaryLoading
     this.hideDrawTarget = hideDrawTarget
     this.drawPlugin = drawPlugin
     /** @type {AbortController | null} */
     this.pending = null
-    this.loadingSummary = false
     /** @type {Array<SourceHit | null>} */
     this.sourceHits = []
     /** @type {Selection | null} */
@@ -138,15 +135,6 @@ class Inspection {
     }
 
     this.pending = null
-    if (this.loadingSummary) {
-      this.loadingSummary = false
-      this.onSummaryLoading?.(false)
-    }
-  }
-
-  startSummaryLoad () {
-    this.loadingSummary = true
-    this.onSummaryLoading?.(true)
   }
 
   beginRequest () {
@@ -300,9 +288,6 @@ class Inspection {
           continue
         }
 
-        if (!this.loadingSummary) {
-          this.startSummaryLoad()
-        }
         const selected = await source.selection.selectIn(polygon, { signal: controller.signal })
         if (controller.signal.aborted) {
           return

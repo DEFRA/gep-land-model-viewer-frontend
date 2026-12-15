@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { act, render } from '@testing-library/preact'
-import VectorSource from 'ol/source/Vector.js'
 import { THEMED_DATASET } from './data-layers/test-helpers/themed-dataset.js'
 
 vi.mock('./summaries/grid/index.jsx', () => ({ createGridSummary: vi.fn() }))
@@ -156,7 +155,6 @@ describe('LayersInit', () => {
       dispatch,
       appDispatch: expect.any(Function),
       announce: services.announce,
-      onSummaryLoading: expect.any(Function),
       hideDrawTarget: expect.any(Function),
       drawPlugin
     })
@@ -227,36 +225,25 @@ describe('LayersInit', () => {
     expect(createGridSummary).not.toHaveBeenCalled()
   })
 
-  test.each([
-    { id: 'grid', summaryLoadingDelayMs: undefined, expectedDelayMs: 2000 },
-    { id: 'features', summaryLoadingDelayMs: 1500, expectedDelayMs: 1500 }
-  ])('shows the overlay for $id after $expectedDelayMs ms', ({ id, summaryLoadingDelayMs, expectedDelayMs }) => {
+  test('ignores grid loading and waits for viewport requests even when Features setup is slow', () => {
     vi.useFakeTimers()
     const container = document.createElement('div')
     const appState = { layoutRefs: { appContainerRef: { current: container } } }
-    const pluginConfig = { summaryLoadingDelayMs }
-    const pending = { id, ready: false }
-    const renderLayers = layers => view.rerender(<LayersInit {...props({ appState, pluginConfig, pluginState: pluginState({ layers }) })} />)
+    const options = id => ({ appState, pluginState: pluginState({ layers: [{ id, ready: false }] }) })
 
     try {
-      renderInit({ appState, pluginConfig })
-      renderLayers([pending])
-      act(() => vi.advanceTimersByTime(expectedDelayMs - 1))
+      renderInit(options('grid'))
+      const { watchLayerLoading } = createLayerController.mock.calls[0][0]
+      const watchViewportLoading = vi.fn()
+      watchLayerLoading('grid', [], watchViewportLoading)
+      expect(watchViewportLoading).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(3000))
       expect(container.textContent).toBe('')
 
-      renderLayers([{ ...pending, ready: true }])
-      act(() => vi.advanceTimersByTime(150))
+      view.rerender(<LayersInit {...props(options('features'))} />)
+      act(() => vi.advanceTimersByTime(3000))
+      expect(container.textContent).toBe('')
       expect(services.announce).not.toHaveBeenCalled()
-
-      renderLayers([pending])
-      act(() => vi.advanceTimersByTime(expectedDelayMs))
-      expect(container.textContent).toBe('Loading map data')
-      expect(services.announce).toHaveBeenCalledWith('Loading map data')
-
-      renderLayers([{ ...WOODLAND, ready: false }])
-      act(() => vi.advanceTimersByTime(expectedDelayMs))
-      expect(container.textContent).toBe('')
-      expect(services.announce).toHaveBeenCalledTimes(1)
     } finally {
       view.unmount()
       vi.useRealTimers()
@@ -294,6 +281,13 @@ describe('LayersInit', () => {
       expect(container.textContent).toBe('Loading map data')
       expect(services.announce).toHaveBeenCalledTimes(1)
 
+      act(() => onViewportLoadingChange(false))
+      act(() => vi.advanceTimersByTime(150))
+      expect(container.textContent).toBe('')
+      act(() => onViewportLoadingChange(true))
+      act(() => vi.advanceTimersByTime(2000))
+      expect(container.textContent).toBe('Loading map data')
+
       view.rerender(<LayersInit {...props(renderOptions(9, ready))} />)
       expect(container.textContent).toBe('')
     } finally {
@@ -303,63 +297,37 @@ describe('LayersInit', () => {
     }
   })
 
-  test('keeps one loading overlay across setup and successive requests for map features', () => {
+  test('keeps one overlay across successive viewport requests and clears it on switching to grid', () => {
     vi.useFakeTimers()
     const container = document.createElement('div')
     const appState = { layoutRefs: { appContainerRef: { current: container } } }
-    const source = new VectorSource()
-    const layers = [{ getSource: () => source }]
-    let stopWatching
+    const options = id => ({
+      appState,
+      pluginConfig: { summaryLoadingDelayMs: 1500 },
+      pluginState: pluginState({ layers: [{ id, ready: true }] })
+    })
+    let onChange
 
     try {
-      const renderOptions = ready => ({ appState, pluginState: pluginState({ layers: [{ id: 'features', ready }] }) })
-      renderInit(renderOptions(false))
+      renderInit(options('features'))
       const { watchLayerLoading } = createLayerController.mock.calls[0][0]
-      expect(watchLayerLoading('woodland', layers)).toBeUndefined()
-      stopWatching = watchLayerLoading('features', layers)
-
-      act(() => vi.advanceTimersByTime(1950))
+      watchLayerLoading('features', [], callback => { onChange = callback })
+      act(() => onChange(true))
+      act(() => vi.advanceTimersByTime(1499))
       expect(container.textContent).toBe('')
-      view.rerender(<LayersInit {...props(renderOptions(true))} />)
-      act(() => vi.advanceTimersByTime(75))
-      expect(container.textContent).toBe('')
-
-      act(() => {
-        source.loading = 2
-        source.dispatchEvent('featuresloadstart')
-      })
       act(() => vi.advanceTimersByTime(1))
       expect(container.textContent).toBe('Loading map data')
 
-      act(() => {
-        source.loading = 1
-        source.dispatchEvent('featuresloadend')
-      })
-      expect(container.textContent).toBe('Loading map data')
-
-      act(() => {
-        source.loading = 0
-        source.dispatchEvent('featuresloaderror')
-      })
+      act(() => onChange(false))
       act(() => vi.advanceTimersByTime(75))
-      expect(container.textContent).toBe('Loading map data')
-
-      act(() => {
-        source.loading = 1
-        source.dispatchEvent('featuresloadstart')
-      })
+      act(() => onChange(true))
       act(() => vi.advanceTimersByTime(2000))
       expect(container.textContent).toBe('Loading map data')
       expect(services.announce).toHaveBeenCalledTimes(1)
 
-      act(() => {
-        source.loading = 0
-        source.dispatchEvent('featuresloadend')
-      })
-      act(() => vi.advanceTimersByTime(150))
+      view.rerender(<LayersInit {...props(options('grid'))} />)
       expect(container.textContent).toBe('')
     } finally {
-      stopWatching?.()
       view.unmount()
       vi.useRealTimers()
     }
