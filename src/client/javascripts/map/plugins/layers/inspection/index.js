@@ -84,6 +84,15 @@ async function collectHits (sources, coords, signal) {
 }
 
 class Inspection {
+  /** @type {AbortController | null} */
+  pending = null
+  /** @type {Array<SourceHit | null>} */
+  sourceHits = []
+  /** @type {Selection | null} */
+  shownSelection = null
+  panelOpen = false
+  drawing = false
+
   /** @param {InspectionOptions} options */
   constructor ({ map, eventBus, sources, getInspectionState, dispatch, appDispatch, announce, hideDrawTarget, drawPlugin }) {
     this.map = map
@@ -95,14 +104,6 @@ class Inspection {
     this.announce = announce
     this.hideDrawTarget = hideDrawTarget
     this.drawPlugin = drawPlugin
-    /** @type {AbortController | null} */
-    this.pending = null
-    /** @type {Array<SourceHit | null>} */
-    this.sourceHits = []
-    /** @type {Selection | null} */
-    this.shownSelection = null
-    this.panelOpen = false
-    this.drawing = false
     this.handleMapClick = this.handleMapClick.bind(this)
     this.inspectAt = this.inspectAt.bind(this)
     this.handleKeyDown = this.handleKeyDown.bind(this)
