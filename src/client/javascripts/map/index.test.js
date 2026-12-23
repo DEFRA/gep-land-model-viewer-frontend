@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect, afterEach } from 'vitest'
 
-vi.mock('@defra/interactive-map', () => {
+vi.mock('@defra/interactive-map-openlayers', () => {
   const handlers = {}
   const MockInteractiveMap = Object.assign(vi.fn().mockImplementation(function () {
     this.on = vi.fn((event, handler) => { handlers[event] = handler })
@@ -13,19 +13,15 @@ vi.mock('@defra/interactive-map', () => {
   }
 })
 
-vi.mock('@defra/interactive-map/providers/openlayers', () => ({
-  default: vi.fn(() => ({ provider: 'openlayers' }))
-}))
-
-vi.mock('@defra/interactive-map/plugins/map-styles', () => ({
+vi.mock('@defra/interactive-map-openlayers/plugins/map-styles', () => ({
   default: vi.fn(() => ({ id: 'mapStyles' }))
 }))
 
-vi.mock('@defra/interactive-map/plugins/search', () => ({
+vi.mock('@defra/interactive-map-openlayers/plugins/search', () => ({
   default: vi.fn(() => ({ id: 'search' }))
 }))
 
-vi.mock('@defra/interactive-map/plugins/draw', () => ({
+vi.mock('@defra/interactive-map-openlayers/plugins/draw', () => ({
   default: vi.fn(() => ({ id: 'draw' }))
 }))
 
@@ -46,14 +42,12 @@ describe('map entry point', () => {
         <div id="land-map"></div>
       </main>
     `
-    const InteractiveMap = (await import('@defra/interactive-map')).default
-    const createOpenLayersProvider = (await import('@defra/interactive-map/providers/openlayers')).default
-    const mapStylesPlugin = (await import('@defra/interactive-map/plugins/map-styles')).default
-    const searchPlugin = (await import('@defra/interactive-map/plugins/search')).default
+    const InteractiveMap = (await import('@defra/interactive-map-openlayers')).default
+    const mapStylesPlugin = (await import('@defra/interactive-map-openlayers/plugins/map-styles')).default
+    const searchPlugin = (await import('@defra/interactive-map-openlayers/plugins/search')).default
 
     await import('./index.js')
 
-    expect(createOpenLayersProvider).toHaveBeenCalledWith({ zoomAlignment: 'uk' })
     expect(searchPlugin).toHaveBeenCalledWith(expect.objectContaining({
       osNamesURL: '/os/names/find?query={query}'
     }))
@@ -62,13 +56,14 @@ describe('map entry point', () => {
     const [id, options] = InteractiveMap.mock.calls[0]
     expect(id).toBe('land-map')
     expect(options).toMatchObject({
-      mapProvider: { provider: 'openlayers' },
+      mapProviderOptions: { zoomAlignment: 'uk' },
       mapStyle: { id: 'outdoor', label: 'Outdoor', url: '/style.json' },
       center: [436374, 296143],
       zoom: 2,
       minZoom: 0,
       maxZoom: 13,
-      enableMapControls: true
+      enableMapControls: true,
+      enableMapLoading: true
     })
     expect(options.plugins.map(plugin => plugin.id)).toEqual([
       'search',
@@ -100,7 +95,7 @@ describe('map entry point', () => {
   })
 
   test('constrains resolution and restores double-click zoom once the map is ready', async () => {
-    const InteractiveMap = (await import('@defra/interactive-map')).default
+    const InteractiveMap = (await import('@defra/interactive-map-openlayers')).default
 
     await import('./index.js')
 
@@ -122,7 +117,7 @@ describe('map entry point', () => {
   test('leaves data attribute options unset when the map element is missing', async () => {
     vi.resetModules()
     document.body.innerHTML = ''
-    const InteractiveMap = (await import('@defra/interactive-map')).default
+    const InteractiveMap = (await import('@defra/interactive-map-openlayers')).default
 
     await import('./index.js')
 

@@ -239,23 +239,23 @@ export default {
           to: 'images'
         },
         {
-          from: path.join(dirname, 'node_modules/@defra/interactive-map/dist/css/index.css'),
+          from: path.join(dirname, 'node_modules/@defra/interactive-map-openlayers/dist/css/index.css'),
           to: 'stylesheets/vendor/interactive-map.css'
         },
         {
-          from: path.join(dirname, 'node_modules/@defra/interactive-map/plugins/map-styles/dist/css/index.css'),
+          from: path.join(dirname, 'node_modules/@defra/interactive-map-openlayers/plugins/map-styles/dist/css/index.css'),
           to: 'stylesheets/vendor/interactive-map-styles.css'
         },
         {
-          from: path.join(dirname, 'node_modules/@defra/interactive-map/plugins/search/dist/css/index.css'),
+          from: path.join(dirname, 'node_modules/@defra/interactive-map-openlayers/plugins/search/dist/css/index.css'),
           to: 'stylesheets/vendor/interactive-map-search.css'
         },
         {
-          from: path.join(dirname, 'node_modules/@defra/interactive-map/plugins/scale-bar/dist/css/index.css'),
+          from: path.join(dirname, 'node_modules/@defra/interactive-map-openlayers/plugins/scale-bar/dist/css/index.css'),
           to: 'stylesheets/vendor/interactive-map-scale-bar.css'
         },
         {
-          from: path.join(dirname, 'node_modules/@defra/interactive-map/plugins/draw/dist/css/index.css'),
+          from: path.join(dirname, 'node_modules/@defra/interactive-map-openlayers/plugins/draw/dist/css/index.css'),
           to: 'stylesheets/vendor/interactive-map-draw.css'
         },
         {

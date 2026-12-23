@@ -29,6 +29,10 @@
     box-sizing: border-box;
     padding-right: calc(var(--app-map-info-panel-width) + var(--divider-gap));
   }
+
+  .im-o-app__actions {
+    right: calc(var(--app-map-info-panel-width) + var(--divider-gap));
+  }
 }
 
 .app-map

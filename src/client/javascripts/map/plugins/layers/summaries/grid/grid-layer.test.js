@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
 
-vi.mock('@defra/interactive-map', () => ({
+vi.mock('@defra/interactive-map-openlayers', () => ({
   EVENTS: {
     MAP_RENDER: 'map:render'
   }
@@ -61,7 +61,7 @@ function createMapHarness () {
   }
 }
 
-// First rung of TILE_GRID_RESOLUTIONS in @defra/interactive-map OpenLayers provider.
+// First rung of TILE_GRID_RESOLUTIONS in the @defra/interactive-map-openlayers provider.
 const UK_ZOOM_0_RESOLUTION = 896
 
 function resolutionAtZoom (zoom) {

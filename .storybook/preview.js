@@ -1,5 +1,5 @@
 import '../src/client/stylesheets/application.scss'
-import '@defra/interactive-map/css'
+import '@defra/interactive-map-openlayers/css'
 import '../src/client/stylesheets/map.scss'
 import './preview.scss'
 

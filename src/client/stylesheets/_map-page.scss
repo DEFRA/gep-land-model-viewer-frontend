@@ -46,6 +46,10 @@ html:has(.app-map-page) {
   --app-map-contents-panel-width: var(--min-panel-width);
 }
 
+:root {
+  --im-map-loading-spinner-color: #{$defra-green};
+}
+
 .app-map__summary-loading {
   position: absolute;
   inset: 0;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import createInteractPlugin from '@defra/interactive-map/plugins/interact'
+import createInteractPlugin from '@defra/interactive-map-openlayers/plugins/interact'
 import { SELECT_MAP_TARGET } from './layers/constants.js'
 
 const zoomSlot = { slot: 'right-top', showLabel: false }
@@ -63,6 +63,10 @@ function useCloseOnEscape (appConfig, appState, isDrawing) {
   }, [isOpen, isDrawing, appConfig.id, appState.dispatch, appContainerRef])
 }
 
+/**
+ * @param {import('preact').ComponentType<any>} InteractInit
+ * @param {Record<string, Function>} api
+ */
 function withLayerInspection (InteractInit, { enable, disable }) {
   return function LayerInteractInit (props) {
     const { appConfig, appState, mapState, pluginState, services } = props
@@ -116,9 +120,9 @@ export default function createLayerInteractPlugin () {
     // Inspection owns layer queries. Interact supplies the target and its selection inputs.
     layers: [],
     touchTarget: false,
-    manifest: {
+    manifest: /** @type {import('./types.js').PluginManifest} */ ({
       buttons: [...zoomButtons, mapControlsButton, { id: 'selectAtTarget', keepFocus: true }]
-    }
+    })
   })
 
   return {

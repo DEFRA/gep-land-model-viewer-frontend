@@ -10,7 +10,7 @@ const { InteractInit, enable, disable } = vi.hoisted(() => ({
   disable: vi.fn()
 }))
 
-vi.mock('@defra/interactive-map/plugins/interact', () => ({
+vi.mock('@defra/interactive-map-openlayers/plugins/interact', () => ({
   default: options => ({
     ...options,
     id: 'interact',

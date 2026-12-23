@@ -1,4 +1,4 @@
-import { EVENTS } from '@defra/interactive-map'
+import { EVENTS } from '@defra/interactive-map-openlayers'
 import GeoJSON from 'ol/format/GeoJSON.js'
 import { INFO_PANEL_ID, SELECT_MAP_TARGET } from '../constants.js'
 
