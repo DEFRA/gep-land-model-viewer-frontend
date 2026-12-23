@@ -1,30 +1,26 @@
 import { renderComponent } from '../../../../../test-helpers/component-helpers.js'
 
 describe('Heading Component', () => {
-  let $heading
+  let document
 
   describe('With caption', () => {
     beforeEach(() => {
-      $heading = renderComponent('heading', {
+      document = renderComponent('heading', {
         text: 'Services',
         caption: 'A page showing available services'
       })
     })
 
     test('Should render app heading component', () => {
-      expect($heading('[data-testid="app-heading"]')).toHaveLength(1)
+      expect(document.querySelectorAll('[data-testid="app-heading"]')).toHaveLength(1)
     })
 
     test('Should contain expected heading', () => {
-      expect($heading('[data-testid="app-heading-title"]').text().trim()).toBe(
-        'Services'
-      )
+      expect(document.querySelector('[data-testid="app-heading-title"]').textContent.trim()).toBe('Services')
     })
 
     test('Should have expected heading caption', () => {
-      expect(
-        $heading('[data-testid="app-heading-caption"]').text().trim()
-      ).toBe('A page showing available services')
+      expect(document.querySelector('[data-testid="app-heading-caption"]').textContent.trim()).toBe('A page showing available services')
     })
   })
 })

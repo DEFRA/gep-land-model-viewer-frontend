@@ -46,7 +46,6 @@ updates:
           - '@prefresh/*'
           - 'audit-ci'
           - 'babel-loader'
-          - 'cheerio'
           - 'clean-webpack-plugin'
           - 'copy-webpack-plugin'
           - 'husky'
