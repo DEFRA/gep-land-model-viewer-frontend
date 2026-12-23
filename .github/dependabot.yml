@@ -46,7 +46,6 @@ updates:
           - '@prefresh/*'
           - 'audit-ci'
           - 'babel-loader'
-          - 'cheerio'
           - 'clean-webpack-plugin'
           - 'copy-webpack-plugin'
           - 'husky'
@@ -60,12 +59,11 @@ updates:
       map:
         patterns:
           - '@arcgis/*'
-          - '@defra/interactive-map'
+          - '@defra/interactive-map-openlayers'
           - 'flatgeobuf'
           - 'geotiff'
           - 'ol'
           - 'pmtiles'
-          - 'proj4'
 
       frontend:
         patterns:
@@ -95,7 +93,7 @@ updates:
 
       defra:
         exclude-patterns:
-          - '@defra/interactive-map'
+          - '@defra/interactive-map-openlayers'
         patterns:
           - '@defra/*'
 

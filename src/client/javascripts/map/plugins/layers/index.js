@@ -17,6 +17,6 @@ export default function createPlugin (options = {}) {
   return {
     ...options,
     id: 'gepLayers',
-    load: async () => manifest
+    load: async () => /** @type {import('../types.js').PluginManifest} */ (manifest)
   }
 }

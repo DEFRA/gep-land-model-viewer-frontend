@@ -1,10 +1,9 @@
-import InteractiveMap, { EVENTS } from '@defra/interactive-map'
+import InteractiveMap, { EVENTS } from '@defra/interactive-map-openlayers'
 import DoubleClickZoom from 'ol/interaction/DoubleClickZoom.js'
-import createOpenLayersProvider from '@defra/interactive-map/providers/openlayers'
-import mapStylesPlugin from '@defra/interactive-map/plugins/map-styles'
-import searchPlugin from '@defra/interactive-map/plugins/search'
-import scaleBarPlugin from '@defra/interactive-map/plugins/scale-bar'
-import createDrawPlugin from '@defra/interactive-map/plugins/draw'
+import mapStylesPlugin from '@defra/interactive-map-openlayers/plugins/map-styles'
+import searchPlugin from '@defra/interactive-map-openlayers/plugins/search'
+import scaleBarPlugin from '@defra/interactive-map-openlayers/plugins/scale-bar'
+import createDrawPlugin from '@defra/interactive-map-openlayers/plugins/draw'
 import createLayerInteractPlugin from './plugins/createLayerInteractPlugin.jsx'
 import { mapStyles } from './config/map-styles.js'
 import { DEFRA_GREEN, DEFRA_GREEN_DARK, withAlpha } from './config/colours.js'
@@ -22,14 +21,15 @@ const datasetId = new URLSearchParams(window.location.search).get('dataset')
 
 const map = new InteractiveMap(MAP_ID, {
   behaviour: 'inline',
-  mapProvider: createOpenLayersProvider({ zoomAlignment: 'uk' }),
+  mapProviderOptions: { zoomAlignment: 'uk' },
   mapStyle: mapStyles[0],
   mapLabel: 'Land model grid viewer',
-  center: mapCenter?.split(',').map(Number.parseFloat),
+  center: /** @type {[number, number]} */ (mapCenter?.split(',').map(Number.parseFloat)),
   zoom: Number.parseInt(mapZoom),
   minZoom: MIN_ZOOM,
   maxZoom: MAX_ZOOM,
   containerHeight: '100%',
+  enableMapLoading: true,
   // Below this Layers and info panels don't fit side by side with the controls.
   minDesktopWidth: 920,
   enableMapControls: true,
@@ -41,7 +41,7 @@ const map = new InteractiveMap(MAP_ID, {
       placeholder: 'Search for a location...',
       regions: ['england'],
       width: '300px',
-      manifest: {
+      manifest: /** @type {import('./plugins/types.js').PluginManifest} */ ({
         buttons: [{
           id: 'search',
           mobile: { slot: 'top-left', showLabel: false, order: 2 },
@@ -54,11 +54,11 @@ const map = new InteractiveMap(MAP_ID, {
           tablet: { slot: 'top-left', order: 2 },
           desktop: { slot: 'top-left', order: 2 }
         }]
-      }
+      })
     }),
     mapStylesPlugin({
       mapStyles,
-      manifest: {
+      manifest: /** @type {import('./plugins/types.js').PluginManifest} */ ({
         buttons: [{
           id: 'mapStyles',
           mobile: { slot: 'right-top', showLabel: false, order: 4 },
@@ -71,7 +71,7 @@ const map = new InteractiveMap(MAP_ID, {
           tablet: { slot: 'map-styles-button', width: '340px', modal: true, dismissible: true },
           desktop: { slot: 'map-styles-button', width: '340px', modal: true, dismissible: true }
         }]
-      }
+      })
     }),
     createLayersPlugin({
       styleNonce,

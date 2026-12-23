@@ -2,7 +2,7 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { SELECT_MAP_TARGET } from '../constants.js'
 
-vi.mock('@defra/interactive-map', () => ({
+vi.mock('@defra/interactive-map-openlayers', () => ({
   EVENTS: { APP_PANEL_CLOSED: 'app:panelclosed', APP_HIDE_PANEL: 'app:hidepanel' }
 }))
 

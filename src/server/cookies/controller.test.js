@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm'
-import { load } from 'cheerio'
 import { config } from '../../config/config.js'
 import { injectWithAcceptedEula, mockAuthCredentials } from '../common/test-helpers/auth.js'
+import { parseHtml } from '../../../test-helpers/parse-html.js'
 
 const cookieName = config.get('cookieConsent.name')
 const policy = (analytics, confirmed = true) => `${cookieName}=${Buffer.from(JSON.stringify({ essential: true, confirmed, analytics })).toString('base64')}`
@@ -28,13 +28,13 @@ describe('cookie consent integration', () => {
 
   async function submit (payload, extraCookies = '') {
     const page = await injectWithAcceptedEula(server, { url: '/cookies', auth: mockAuthCredentials })
-    const $ = load(page.payload)
+    const document = parseHtml(page.payload)
     return injectWithAcceptedEula(server, {
       method: 'POST',
       url: '/cookies',
       auth: mockAuthCredentials,
       headers: { cookie: cookieHeader(page) + extraCookies },
-      payload: { crumb: $('input[name="crumb"]').val(), ...payload }
+      payload: { crumb: document.querySelector('input[name="crumb"]').value, ...payload }
     })
   }
 
@@ -42,12 +42,12 @@ describe('cookie consent integration', () => {
     const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials })
     expect(response.statusCode).toBe(200)
     expect(readPolicy(response)).toEqual({ essential: true, confirmed: false, analytics: false })
-    const $ = load(response.payload)
-    expect($('.js-cookies-container')).toHaveLength(1)
-    expect($('.js-cookies-container').attr('data-crumb')).toBeTruthy()
-    expect($('input[name="returnUrl"]').val()).toBe('/')
-    expect($('script:not([src])').text()).not.toContain('gtm.start')
-    expect($('iframe')).toHaveLength(0)
+    const document = parseHtml(response.payload)
+    expect(document.querySelectorAll('.js-cookies-container')).toHaveLength(1)
+    expect(document.querySelector('.js-cookies-container').getAttribute('data-crumb')).toBeTruthy()
+    expect(document.querySelector('input[name="returnUrl"]').value).toBe('/')
+    expect([...document.querySelectorAll('script')].some((script) => script.textContent.includes('gtm.start'))).toBe(false)
+    expect(document.querySelectorAll('iframe')).toHaveLength(0)
   })
 
   test.each([true, false])('async choice %s is persisted by the server', async (analytics) => {
@@ -64,7 +64,7 @@ describe('cookie consent integration', () => {
 
   test('native banner form returns to the original URL with its query intact', async () => {
     const page = await injectWithAcceptedEula(server, { url: '/?q=water&sort=titleAsc', auth: mockAuthCredentials })
-    expect(load(page.payload)('input[name="returnUrl"]').val()).toBe('/?q=water&sort=titleAsc')
+    expect(parseHtml(page.payload).querySelector('input[name="returnUrl"]').value).toBe('/?q=water&sort=titleAsc')
     const response = await submit({ analytics: 'true', async: 'false', returnUrl: '/?q=water&sort=titleAsc' })
     expect(response.statusCode).toBe(302)
     expect(response.headers.location).toBe('/?q=water&sort=titleAsc')
@@ -85,13 +85,14 @@ describe('cookie consent integration', () => {
 
   test.each(['/', '/cookies'])('accepted consent loads GTM with a CSP nonce on %s', async (url) => {
     const response = await injectWithAcceptedEula(server, { url, auth: mockAuthCredentials, headers: { cookie: policy(true) } })
-    const $ = load(response.payload)
-    const script = $('script').filter((_, el) => $(el).text().includes('gtm.start'))
-    expect(script).toHaveLength(1)
-    expect(script.text()).toContain('GTM-TEST123')
-    expect(response.headers['content-security-policy']).toContain(`'nonce-${script.attr('nonce')}'`)
-    expect($('noscript').html()).toContain('https://www.googletagmanager.com/ns.html?id=GTM-TEST123')
-    expect($('.js-cookies-container')).toHaveLength(0)
+    const document = parseHtml(response.payload)
+    const scripts = [...document.querySelectorAll('script')].filter((script) => script.textContent.includes('gtm.start'))
+    expect(scripts).toHaveLength(1)
+    const [script] = scripts
+    expect(script.textContent).toContain('GTM-TEST123')
+    expect(response.headers['content-security-policy']).toContain(`'nonce-${script.getAttribute('nonce')}'`)
+    expect(document.querySelector('noscript').innerHTML).toContain('https://www.googletagmanager.com/ns.html?id=GTM-TEST123')
+    expect(document.querySelectorAll('.js-cookies-container')).toHaveLength(0)
     expect(response.headers['cache-control']).toContain('no-store')
   })
 
@@ -116,7 +117,7 @@ describe('cookie consent integration', () => {
     expect(response.payload).toContain('gtm.start')
     expect(response.payload).toContain("analytics_storage: 'denied'")
     expect(response.payload).not.toContain("gtag('consent', 'update'")
-    expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
+    expect(parseHtml(response.payload).querySelectorAll('.js-cookies-container')).toHaveLength(1)
   })
 
   test('shared legacy cookies do not grant consent for this service', async () => {
@@ -124,7 +125,7 @@ describe('cookie consent integration', () => {
     const response = await injectWithAcceptedEula(server, { url: '/', auth: mockAuthCredentials, headers: { cookie: legacy } })
     expect(response.payload).not.toContain('gtm.start')
     expect(readPolicy(response).confirmed).toBe(false)
-    expect(load(response.payload)('.js-cookies-container')).toHaveLength(1)
+    expect(parseHtml(response.payload).querySelectorAll('.js-cookies-container')).toHaveLength(1)
   })
 
   test.each([true, false])('migrates the previous viewer cookie with analytics set to %s', async (analytics) => {
@@ -137,7 +138,7 @@ describe('cookie consent integration', () => {
 
     expect(readPolicy(response)).toEqual({ essential: true, confirmed: true, analytics })
     expect(response.headers['set-cookie']).toContainEqual(expect.stringMatching(/^gep-land-model-viewer-frontend_policy=.*Max-Age=0/))
-    expect(load(response.payload)('input[name="analytics"]:checked').val()).toBe(String(analytics))
+    expect(parseHtml(response.payload).querySelector('input[name="analytics"]:checked').value).toBe(String(analytics))
   })
 
   test.each(['bad-json', Buffer.from('null').toString('base64'), Buffer.from('{"analytics":"true"}').toString('base64')])('invalid policy resets consent safely: %s', async (value) => {
@@ -149,12 +150,12 @@ describe('cookie consent integration', () => {
 
   test('cookie page renders the preference and hides the banner', async () => {
     const response = await injectWithAcceptedEula(server, { url: '/cookies', auth: mockAuthCredentials, headers: { cookie: policy(true) } })
-    const $ = load(response.payload)
-    expect($('input[name="analytics"]:checked').val()).toBe('true')
-    expect($('.js-cookies-container')).toHaveLength(0)
+    const document = parseHtml(response.payload)
+    expect(document.querySelector('input[name="analytics"]:checked').value).toBe('true')
+    expect(document.querySelectorAll('.js-cookies-container')).toHaveLength(0)
     expect(response.payload).toContain(cookieName)
-    const policyRow = $('tr').filter((_, row) => $(row).find('td').first().text().trim() === cookieName)
-    expect(policyRow.find('td').last().text().trim()).toBe('12 months')
+    const policyRow = [...document.querySelectorAll('tr')].find((row) => row.querySelector('td')?.textContent.trim() === cookieName)
+    expect(policyRow.querySelector('td:last-child').textContent.trim()).toBe('12 months')
     expect(response.payload).not.toContain('Your cookie settings were saved')
   })
 
@@ -164,13 +165,14 @@ describe('cookie consent integration', () => {
       auth: mockAuthCredentials,
       headers: analytics === undefined ? {} : { cookie: policy(analytics) }
     })
-    const $ = load(response.payload)
-    const consent = $('script').filter((_, el) => $(el).text().includes("gtag('consent', 'default'"))
-    expect(consent).toHaveLength(1)
-    expect(response.headers['content-security-policy']).toContain(`'nonce-${consent.attr('nonce')}'`)
+    const document = parseHtml(response.payload)
+    const consentScripts = [...document.querySelectorAll('script')].filter((script) => script.textContent.includes("gtag('consent', 'default'"))
+    expect(consentScripts).toHaveLength(1)
+    const [consent] = consentScripts
+    expect(response.headers['content-security-policy']).toContain(`'nonce-${consent.getAttribute('nonce')}'`)
     const sandbox = { window: {} }
     sandbox.window = sandbox
-    runInNewContext(consent.text(), sandbox)
+    runInNewContext(consent.textContent, sandbox)
     const commands = sandbox.dataLayer.map((args) => Array.from(args))
     const denied = {
       analytics_storage: 'denied',

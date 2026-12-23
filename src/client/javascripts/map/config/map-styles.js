@@ -1,6 +1,7 @@
 export const OS_ATTRIBUTION = `© Crown copyright and database rights ${new Date().getFullYear()} OS AC0000805307`
 export const APGB_ATTRIBUTION = `© Getmapping Plc and Bluesky International Limited ${new Date().getFullYear()}`
 
+/** @type {import('@defra/interactive-map-openlayers/plugins/map-styles').MapStylesPluginOptions['mapStyles']} */
 export const mapStyles = [
   {
     id: 'os-outdoor-ngd',
@@ -47,7 +48,7 @@ export const mapStyles = [
     label: 'Aerial',
     type: 'wms',
     url: '/wms/apgb',
-    params: { LAYERS: 'APGB_Latest_UK_125mm', BGCOLOR: '0x1E3448', TRANSPARENT: false },
+    params: { LAYERS: 'APGB_Latest_UK_125mm', BGCOLOR: '0x1E3448', TRANSPARENT: 'false' },
     thumbnail: '/public/images/aerial.jpg',
     attribution: APGB_ATTRIBUTION,
     mapColorScheme: 'light',

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { vi, describe, test, expect } from 'vitest'
 
-vi.mock('@defra/interactive-map', () => ({
+vi.mock('@defra/interactive-map-openlayers', () => ({
   EVENTS: { MAP_RENDER: 'map:render', APP_PANEL_CLOSED: 'app:panelclosed' }
 }))
 

@@ -1,4 +1,4 @@
-import { EVENTS } from '@defra/interactive-map'
+import { EVENTS } from '@defra/interactive-map-openlayers'
 import { buffer, containsExtent } from 'ol/extent.js'
 import Feature from 'ol/Feature.js'
 import LineString from 'ol/geom/LineString.js'
